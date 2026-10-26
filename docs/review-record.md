@@ -78,3 +78,14 @@
 7fd8c15333b5bc80aeb0619cc9298c21a8a43cd48543793297f943ca0d23760a
 
 顺序：modlab/__init__.py、core.py、experiments.py、gui.py、plot_panel.py、plots.py、main.py。本机证据目录为 _qa_render/curves_accepted1、_qa_render/curves_accepted2 和 _qa_render/manual_pdf。
+
+
+## 界面标题调整验收
+
+检查日期：2026 年 10 月 26 日。左上角三行品牌、标题和副标题合并为一行“通信原理大作业-贺博”，沿用原标题字体与颜色，顶部高度按内容收缩。
+
+- 第一轮：pytest 全部 112 项通过，13.97 秒；tools/audit_project.py _qa_render/header_round1 输出 AUDIT_COMPLETE，进程正常退出。检查实际 Qt 截图，标题完整、无多余文字，功能按钮与图表布局正常。
+- 第二轮：pytest 全部 112 项通过，13.83 秒；tools/audit_project.py _qa_render/header_round2 输出 AUDIT_COMPLETE，进程正常退出。复查正常窗口与 1120×760 小窗口，标题无裁切，中文、坐标与图例正常。
+- 两轮分别运行 10 组预设、7 类专项实验及交互、导出和边界流程；summary.json、preset_metrics.json、ber_results.json 完全一致。算法保持既有结果。
+- ruff F 类检查与 git diff --check 通过。两轮之间未修改程序。证据保存在上述两个目录。
+- 程序源文件按前述顺序连接的 SHA-256：364823de8034ad496724cedfbc97dde4bbc9d5132bd4501048213fb91f85378a。

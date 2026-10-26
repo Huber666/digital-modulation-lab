@@ -156,14 +156,9 @@ class MainWindow(QtWidgets.QMainWindow):
         hl = QtWidgets.QHBoxLayout(hero)
         hl.setContentsMargins(20, 15, 20, 15)
         text = QtWidgets.QVBoxLayout()
-        for value, obj in [
-            ("COMMUNICATIONS / SIGNAL LAB", "brand"),
-            ("数字调制实验室", "title"),
-            ("从比特到星座，从信道到判决 · 交互仿真与性能验证", "subtitle"),
-        ]:
-            label = QtWidgets.QLabel(value)
-            label.setObjectName(obj)
-            text.addWidget(label)
+        label = QtWidgets.QLabel("通信原理大作业-贺博")
+        label.setObjectName("title")
+        text.addWidget(label)
         hl.addLayout(text)
         hl.addStretch()
         self.preset = QtWidgets.QComboBox()
