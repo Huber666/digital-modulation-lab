@@ -1,0 +1,29 @@
+# 本地课程要求原文件
+/仿真作业.docx
+
+# 环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# 凭据与本机配置
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 临时渲染与交互检查产物
+_qa_render/
+_scratch/
