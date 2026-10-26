@@ -79,6 +79,40 @@ def run():
     assert b._loop
     b.seek(120)
     shot("replay_desktop")
+    assert root.property("focus3D")
+    click("spanChoice")
+    QtTest.QTest.keyClick(w.view, QtCore.Qt.Key.Key_Up)
+    QtTest.QTest.keyClick(w.view, QtCore.Qt.Key.Key_Return)
+    assert b._span == 8
+    shot("replay_8T")
+    click("spanChoice")
+    QtTest.QTest.keyClick(w.view, QtCore.Qt.Key.Key_Down)
+    QtTest.QTest.keyClick(w.view, QtCore.Qt.Key.Key_Return)
+    assert b._span == 16
+    # 连续游标直接取实际接收波形；采样白点及比特保持整数符号定义。
+    frames = []
+
+    def record_frame():
+        frames.append(
+            (time.monotonic(), b.position, b.afterCursor.x(), b.afterCursor.y())
+        )
+
+    b.frameChanged.connect(record_frame)
+    b.setSpeed(2)
+    b.toggle()
+    QtTest.QTest.qWait(550)
+    b._playing = False
+    b.changed.emit()
+    b.frameChanged.disconnect(record_frame)
+    assert len(frames) >= 8, len(frames)
+    assert any(abs(p - round(p)) > 0.01 for _, p, _, _ in frames)
+    assert len(set((x, y) for _, _, x, y in frames)) > 4
+    shot("replay_motion")
+    b.setSpeed(32)
+    b.seek(120)
+    click("focusMode")
+    assert not root.property("focus3D")
+    shot("replay_details")
     from unittest.mock import patch
 
     with patch.object(
@@ -104,6 +138,8 @@ def run():
     QtTest.QTest.qWait(100)
     assert b.count * 0.5 < b.index < b.count * 0.7
     projection = item("projection2")
+    left, right = b.window()
+    b.seek((left + right) // 2)
     old = b.index
     QtTest.QTest.mouseClick(
         w.view, QtCore.Qt.MouseButton.LeftButton, pos=point(projection, 45)
@@ -145,7 +181,7 @@ def run():
     app.sendEvent(w.view, e)
     assert root.property("distance") < before
     QtTest.QTest.mouseDClick(w.view, QtCore.Qt.MouseButton.LeftButton, pos=p)
-    assert root.property("distance") == 760
+    assert root.property("distance") == 650
     b.seek(120)
     w.view.resize(1040, 740)
     shot("replay_compact")
@@ -158,6 +194,10 @@ def run():
         "projection3",
         "speedChoice",
         "loopChoice",
+        "metricsText",
+        "statusText",
+        "focusMode",
+        "spanChoice",
     ):
         v = item(name)
         top = v.mapToScene(QtCore.QPointF())
@@ -166,6 +206,9 @@ def run():
             top.x() + v.width() <= w.view.width() + 1
             and top.y() + v.height() <= w.view.height() + 1
         ), name
+    click("focusMode")
+    assert root.property("focus3D")
+    shot("replay_compact_focus")
     b.toggle()
     assert b.playing
     w.view.close()
@@ -207,6 +250,11 @@ def run():
             "queued_load",
         ],
         graphics_api=str(w.view.rendererInterface().graphicsApi()),
+        continuous_frames=len(frames),
+        continuous_motion=True,
+        mean_frame_interval_ms=round(
+            1000 * (frames[-1][0] - frames[0][0]) / (len(frames) - 1), 2
+        ),
     )
     (target / "summary.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"

@@ -86,6 +86,72 @@ class TraceGeometry(QQuick3DGeometry):
         self.update()
 
 
+def tube_mesh(points, radius=1.6, sides=6):
+    """围绕真实折线构造细管；只改变显示厚度，不平滑或改写信号。"""
+    points = np.asarray(points, dtype=float).reshape(-1, 3)
+    if len(points):
+        points = points[
+            np.r_[True, np.linalg.norm(np.diff(points, axis=0), axis=1) > 1e-9]
+        ]
+    if len(points) < 2:
+        return np.empty((0, 7), dtype=np.float32)
+    tangent = np.gradient(points, axis=0)
+    tangent /= np.maximum(np.linalg.norm(tangent, axis=1, keepdims=True), 1e-12)
+    reference = np.tile([0.0, 0.0, 1.0], (len(points), 1))
+    reference[abs(tangent[:, 2]) > 0.9] = [0.0, 1.0, 0.0]
+    normal = np.cross(tangent, reference)
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
+    binormal = np.cross(tangent, normal)
+    angles = np.arange(sides) * 2 * np.pi / sides
+    ring = points[:, None, :] + radius * (
+        normal[:, None, :] * np.cos(angles)[None, :, None]
+        + binormal[:, None, :] * np.sin(angles)[None, :, None]
+    )
+    cells = np.arange(len(points) * sides).reshape(-1, sides)
+    a, b = cells[:-1], cells[1:]
+    order = np.stack(
+        [
+            a,
+            b,
+            np.roll(a, -1, axis=1),
+            np.roll(a, -1, axis=1),
+            b,
+            np.roll(b, -1, axis=1),
+        ],
+        axis=-1,
+    ).reshape(-1)
+    brightness = np.linspace(0.25, 1, len(points))
+    colors = np.column_stack(
+        [np.repeat(brightness, sides)] * 3 + [np.ones(len(points) * sides)]
+    )
+    return np.column_stack([ring.reshape(-1, 3), colors])[order].astype(np.float32)
+
+
+class TrailGeometry(QQuick3DGeometry):
+    def set_path(self, points):
+        vertices = tube_mesh(points)
+        self.clear()
+        self.setStride(28)
+        self.setVertexData(QtCore.QByteArray(vertices.tobytes()))
+        self.setPrimitiveType(self.PrimitiveType.Triangles)
+        self.addAttribute(
+            self.Attribute.Semantic.PositionSemantic,
+            0,
+            self.Attribute.ComponentType.F32Type,
+        )
+        self.addAttribute(
+            self.Attribute.Semantic.ColorSemantic,
+            12,
+            self.Attribute.ComponentType.F32Type,
+        )
+        if len(vertices):
+            self.setBounds(
+                QtGui.QVector3D(*vertices[:, :3].min(axis=0)),
+                QtGui.QVector3D(*vertices[:, :3].max(axis=0)),
+            )
+        self.update()
+
+
 class ReplayBridge(QtCore.QObject):
     changed = QtCore.Signal()
     frameChanged = QtCore.Signal()
@@ -103,8 +169,13 @@ class ReplayBridge(QtCore.QObject):
         self._loop = True
         self._mode = 0
         self._pending_mode = None
+        self._span = 16
+        self._cached_window = None
+        self._waves = {}
         self.before_geometry = TraceGeometry()
         self.after_geometry = TraceGeometry()
+        self.before_trail = TrailGeometry()
+        self.after_trail = TrailGeometry()
         self.grid_geometry = TraceGeometry()
         vertices = []
         for x in [-150, -75, 0, 75, 150]:
@@ -124,7 +195,8 @@ class ReplayBridge(QtCore.QObject):
         self.pool = QtCore.QThreadPool(self)
         self.pool.setMaxThreadCount(1)
         self.timer = QtCore.QTimer(self)
-        self.timer.setInterval(33)
+        self.timer.setInterval(16)
+        self.timer.setTimerType(QtCore.Qt.TimerType.PreciseTimer)
         self.timer.timeout.connect(self.tick)
         self.timer.start()
         self._last = time.monotonic()
@@ -137,6 +209,16 @@ class ReplayBridge(QtCore.QObject):
     @QtCore.Property(int, notify=frameChanged)
     def index(self):
         return self._index
+
+    @QtCore.Property(float, notify=frameChanged)
+    def position(self):
+        return self._position
+
+    @QtCore.Property(str, notify=frameChanged)
+    def cursorLabel(self):
+        if not self.data:
+            return ""
+        return f"回放游标  {self._position:.2f} T   /   {self._position / self.data['before'].config.symbol_rate * 1000:.2f} ms"
 
     @QtCore.Property(bool, notify=changed)
     def playing(self):
@@ -190,20 +272,35 @@ class ReplayBridge(QtCore.QObject):
         return self.data["amplitude"] if self.data else 1.5
 
     def window(self):
-        left = max(0, self._index - 24)
-        return left, min(self.count - 1, left + 32)
+        left = min(
+            (self._index // self._span) * self._span,
+            max(0, self.count - 1 - self._span),
+        )
+        return left, min(self.count - 1, left + self._span)
+
+    def at(self, result, positions):
+        ids = self.data["indices"]
+        positions = np.clip(np.asarray(positions), 0, self.count - 1)
+        lower = np.floor(positions).astype(int)
+        upper = np.minimum(lower + 1, self.count - 1)
+        fraction = positions - lower
+        sample_positions = (
+            result.sample_positions[ids[lower]] * (1 - fraction)
+            + result.sample_positions[ids[upper]] * fraction
+        )
+        return interpolate(result.matched, sample_positions)
 
     def wave(self, result):
+        key = id(result), self.window()
+        if key in self._waves:
+            return self._waves[key]
         left, right = self.window()
-        ids = self.data["indices"]
-        start, end = (
-            result.sample_positions[ids[left]],
-            result.sample_positions[ids[right]],
-        )
         positions = np.linspace(
-            start, end, max(2, (right - left) * result.config.sps + 1)
+            left, right, max(2, (right - left) * result.config.sps + 1)
         )
-        return interpolate(result.matched, positions)
+        values = self.at(result, positions)
+        self._waves[key] = values
+        return values
 
     def vertices(self, result):
         left, right = self.window()
@@ -225,6 +322,42 @@ class ReplayBridge(QtCore.QObject):
             v.real / self.amplitude * 150,
             v.imag / self.amplitude * 150,
             (self._index - left) / max(1, right - left) * 320 - 160,
+        )
+
+    def cursor(self, name):
+        if not self.data:
+            return QtGui.QVector3D()
+        left, right = self.window()
+        v = self.at(self.data[name], np.array([self._position]))[0]
+        return QtGui.QVector3D(
+            v.real / self.amplitude * 150,
+            v.imag / self.amplitude * 150,
+            (self._position - left) / max(1, right - left) * 320 - 160,
+        )
+
+    @QtCore.Property(QtGui.QVector3D, notify=frameChanged)
+    def beforeCursor(self):
+        return self.cursor("before")
+
+    @QtCore.Property(QtGui.QVector3D, notify=frameChanged)
+    def afterCursor(self):
+        return self.cursor("after")
+
+    def trail(self, result):
+        left, right = self.window()
+        start = max(left, self._position - 5)
+        positions = np.linspace(
+            start,
+            self._position,
+            max(2, int((self._position - start) * result.config.sps) + 1),
+        )
+        v = self.at(result, positions)
+        return np.column_stack(
+            [
+                v.real / self.amplitude * 150,
+                v.imag / self.amplitude * 150,
+                (positions - left) / max(1, right - left) * 320 - 160,
+            ]
         )
 
     @QtCore.Property(QtGui.QVector3D, notify=frameChanged)
@@ -250,10 +383,22 @@ class ReplayBridge(QtCore.QObject):
         self._position = float(self._index)
         self.update_frame()
 
+    @QtCore.Slot(int)
+    def setSpan(self, span):
+        if span in (8, 16, 32):
+            self._span = span
+            self.update_frame()
+
     def update_frame(self):
         if self.data:
-            self.before_geometry.set_points(self.vertices(self.data["before"]))
-            self.after_geometry.set_points(self.vertices(self.data["after"]))
+            key = id(self.data), self.window()
+            if key != self._cached_window:
+                self._waves.clear()
+                self.before_geometry.set_points(self.vertices(self.data["before"]))
+                self.after_geometry.set_points(self.vertices(self.data["after"]))
+                self._cached_window = key
+            self.before_trail.set_path(self.trail(self.data["before"]))
+            self.after_trail.set_path(self.trail(self.data["after"]))
         self.frameChanged.emit()
 
     @QtCore.Slot()
@@ -292,15 +437,15 @@ class ReplayBridge(QtCore.QObject):
             return
         self._position += elapsed * self._speed
         index = int(self._position)
-        if index >= self.count:
+        if self._position > self.count - 1:
             if self._loop:
                 self._position, index = 0.0, 0
             else:
                 self._playing, index = False, self.count - 1
+                self._position = float(index)
                 self.changed.emit()
-        if index != self._index:
-            self._index = index
-            self.update_frame()
+        self._index = index
+        self.update_frame()
 
     @QtCore.Slot(int)
     def load(self, mode):
@@ -470,7 +615,7 @@ class Projection(QtQuick.QQuickPaintedItem):
                     path.lineTo(point(x, (v / amp + 1) / 2))
                 p.setPen(QtGui.QPen(QtGui.QColor(color), 1.5))
                 p.drawPath(path)
-            x = (i - first) / max(1, last - first)
+            x = (b.position - first) / max(1, last - first)
             p.setPen(
                 QtGui.QPen(QtGui.QColor("#526b84"), 1, QtCore.Qt.PenStyle.DashLine)
             )
@@ -507,6 +652,8 @@ class ReplayWindow:
             ("replay", self.bridge),
             ("beforeTrace", self.bridge.before_geometry),
             ("afterTrace", self.bridge.after_geometry),
+            ("beforeTrail", self.bridge.before_trail),
+            ("afterTrail", self.bridge.after_trail),
             ("gridTrace", self.bridge.grid_geometry),
         ]:
             context.setContextProperty(name, value)

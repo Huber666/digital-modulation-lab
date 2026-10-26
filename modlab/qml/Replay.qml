@@ -10,12 +10,13 @@ Rectangle {
     color: "#edf2f6"
     property real yaw: -32
     property real pitch: -24
-    property real distance: 760
+    property real distance: 650
     property int cameraMode: 0
     property bool compact: height < 840
     property bool showBefore: true
     property bool showAfter: true
-    function resetCamera() { cameraMode = 0; yaw = -32; pitch = -24; distance = 760 }
+    property bool focus3D: true
+    function resetCamera() { cameraMode = 0; yaw = -32; pitch = -24; distance = 650 }
     focus: true
     Keys.onSpacePressed: replay.toggle()
     Keys.onLeftPressed: replay.step(-1)
@@ -67,7 +68,7 @@ Rectangle {
         clip: true
         View3D {
             id: view3d
-            anchors.fill: parent
+            anchors { fill: parent; topMargin: 52; bottomMargin: 30 }
             environment: SceneEnvironment {
                 backgroundMode: SceneEnvironment.Color
                 clearColor: "#102b40"
@@ -77,7 +78,7 @@ Rectangle {
             Node {
                 eulerRotation: Qt.vector3d(root.pitch, root.yaw, 0)
                 PerspectiveCamera { id: camera; z: root.distance; fieldOfView: 45; clipNear: 1; clipFar: 2500 }
-                OrthographicCamera { id: flatCamera; z: root.distance; horizontalMagnification: view3d.height/430*650/root.distance; verticalMagnification: horizontalMagnification; clipNear: 1; clipFar: 2500 }
+                OrthographicCamera { id: flatCamera; z: root.distance; horizontalMagnification: view3d.height/370*650/root.distance; verticalMagnification: horizontalMagnification; clipNear: 1; clipFar: 2500 }
             }
             camera: root.cameraMode === 0 ? camera : flatCamera
             Model {
@@ -87,13 +88,28 @@ Rectangle {
             Model {
                 visible: scene.corrected ? root.showAfter : root.showBefore
                 geometry: scene.corrected ? afterTrace : beforeTrace
-                materials: PrincipledMaterial { baseColor: scene.corrected ? "#50ddd1" : "#ffc079"; lighting: PrincipledMaterial.NoLighting }
+                materials: PrincipledMaterial { baseColor: scene.corrected ? "#346b72" : "#786756"; lighting: PrincipledMaterial.NoLighting }
+            }
+            Model {
+                geometry: scene.corrected ? afterTrail : beforeTrail
+                materials: PrincipledMaterial {
+                    baseColor: scene.corrected ? "#63f5df" : "#ffc982"
+                    lighting: PrincipledMaterial.NoLighting
+                    vertexColorsEnabled: true
+                    cullMode: Material.NoCulling
+                }
+            }
+            Model {
+                source: "#Sphere"
+                position: scene.corrected ? replay.afterCursor : replay.beforeCursor
+                scale: Qt.vector3d(0.105, 0.105, 0.105)
+                materials: PrincipledMaterial { baseColor: scene.corrected ? "#89ffec" : "#ffdc9f"; lighting: PrincipledMaterial.NoLighting }
             }
             Model {
                 visible: scene.corrected ? root.showAfter : root.showBefore
                 source: "#Sphere"
                 position: scene.corrected ? replay.afterMarker : replay.beforeMarker
-                scale: Qt.vector3d(0.095, 0.095, 0.095)
+                scale: Qt.vector3d(0.12, 0.12, 0.12)
                 materials: PrincipledMaterial { baseColor: "#ffffff"; lighting: PrincipledMaterial.NoLighting }
             }
         }
@@ -106,8 +122,8 @@ Rectangle {
                     const size = view3d.width + view3d.height
                     return view3d.mapFrom3DScene(modelData.pos)
                 }
-                x: Math.max(10, Math.min(scene.width-width-10, projected.x+4))
-                y: Math.max(66, Math.min(scene.height-height-30, projected.y-8))
+                x: Math.max(10, Math.min(scene.width-width-10, projected.x+view3d.x+4))
+                y: Math.max(66, Math.min(scene.height-height-30, projected.y+view3d.y-8))
                 text: modelData.name; color: "#bcdde6"; font.pixelSize: 13; font.bold: true
                 visible: projected.z > 0
             }
@@ -136,7 +152,7 @@ Rectangle {
         }
         Text {
             anchors { bottom: parent.bottom; left: parent.left; margins: 16 }
-            text: "I 同相 · Q 正交 · t/T 符号时间"; color: "#adc4d5"; font.pixelSize: 11
+            text: "亮色尾迹 5T · 彩色球 连续游标 · 白点 符号采样"; color: "#adc4d5"; font.pixelSize: 11
         }
     }
     component ProjectionCard: Rectangle {
@@ -154,14 +170,14 @@ Rectangle {
         }
     }
     ColumnLayout {
-        anchors { fill: parent; margins: root.compact ? 12 : 18 } spacing: root.compact ? 8 : 11
+        anchors { fill: parent; margins: root.compact ? 10 : 18 } spacing: root.compact ? 6 : 11
         Rectangle {
-            Layout.fillWidth: true; Layout.preferredHeight: root.compact ? 68 : 74; radius: 12; color: "#142c44"
+            Layout.fillWidth: true; Layout.preferredHeight: root.compact ? 56 : 74; radius: 12; color: "#142c44"
             RowLayout {
-                anchors { fill: parent; margins: root.compact ? 12 : 17 } spacing: 16
+                anchors { fill: parent; margins: root.compact ? 8 : 17 } spacing: 16
                 ColumnLayout {
                     spacing: 3
-                    Text { text: "通信原理大作业"; color: "white"; font.family: "Microsoft YaHei UI"; font.pixelSize: 23; font.bold: true }
+                    Text { text: "通信原理大作业"; color: "white"; font.family: "Microsoft YaHei UI"; font.pixelSize: root.compact ? 20 : 23; font.bold: true }
                     Text { text: "光电2401 贺博"; color: "#b8c9da"; font.pixelSize: 11 }
                 }
                 Item { Layout.fillWidth: true }
@@ -184,37 +200,40 @@ Rectangle {
             Action { objectName: "cameraIQ"; text: "I-Q"; onClicked: { root.cameraMode = 1; root.yaw = 0; root.pitch = 0; root.distance = 650 } }
             Action { objectName: "cameraIT"; text: "I-t"; onClicked: { root.cameraMode = 1; root.yaw = 0; root.pitch = -90; root.distance = 650 } }
             Action { objectName: "cameraQT"; text: "Q-t"; onClicked: { root.cameraMode = 1; root.yaw = 90; root.pitch = 0; root.distance = 650 } }
+            Action { objectName: "focusMode"; text: root.focus3D ? "展开投影" : "专注三维"; highlighted: root.focus3D; onClicked: root.focus3D = !root.focus3D }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             Text { text: replay.rangeLabel; color: "#637e92"; font.pixelSize: 11; Layout.fillWidth: true }
+            Choice { objectName: "spanChoice"; model: ["8T 细看", "16T 标准", "32T 全览"]; currentIndex: 1; Layout.preferredWidth: 118; implicitHeight: 30; onActivated: replay.setSpan([8,16,32][currentIndex]) }
             Text { text: "拖动旋转 · 滚轮缩放 · 双击复位"; color: "#637e92"; font.pixelSize: 11 }
         }
         RowLayout {
-            Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 200; spacing: 11
+            Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: root.compact && !root.focus3D ? 130 : 200; spacing: 11
             Scene { Layout.fillWidth: true; Layout.fillHeight: true; corrected: false }
             Scene { Layout.fillWidth: true; Layout.fillHeight: true; corrected: true }
         }
         RowLayout {
-            Layout.fillWidth: true; Layout.preferredHeight: root.compact ? 190 : 205; Layout.minimumHeight: root.compact ? 190 : 205; spacing: 9
+            visible: !root.focus3D
+            Layout.fillWidth: true; Layout.preferredHeight: root.compact ? 150 : 205; Layout.minimumHeight: root.compact ? 150 : 205; spacing: 9
             ProjectionCard { Layout.fillWidth: true; Layout.fillHeight: true; title: "星座累积 · 同步前"; kind: 0 }
             ProjectionCard { Layout.fillWidth: true; Layout.fillHeight: true; title: "星座累积 · 同步后"; kind: 1 }
             ProjectionCard { Layout.fillWidth: true; Layout.fillHeight: true; title: "I-t 投影"; kind: 2 }
             ProjectionCard { Layout.fillWidth: true; Layout.fillHeight: true; title: "Q-t 投影"; kind: 3 }
         }
         Rectangle {
-            Layout.fillWidth: true; Layout.preferredHeight: root.compact ? 58 : 70
+            Layout.fillWidth: true; Layout.preferredHeight: root.compact ? 54 : 70
             color: "#e1eef0"; radius: 9
             Text { anchors { fill: parent; margins: 12 } text: replay.readout; color: "#205261"; font.pixelSize: 12; font.family: "Microsoft YaHei UI"; wrapMode: Text.Wrap; verticalAlignment: Text.AlignVCenter }
         }
         Rectangle {
-            Layout.fillWidth: true; Layout.preferredHeight: root.compact ? 88 : 100; color: "white"; radius: 11
+            Layout.fillWidth: true; Layout.preferredHeight: root.compact ? 82 : 100; color: "white"; radius: 11
             ColumnLayout {
                 anchors { fill: parent; margins: 10 } spacing: 3
                 Slider {
                     id: timeline; objectName: "timeline"
                     Layout.fillWidth: true; from: 0; to: Math.max(1, replay.count-1); stepSize: 1
-                    value: replay.index; enabled: !replay.busy
+                    value: replay.position; enabled: !replay.busy
                     onMoved: { const selected = Math.round(value); replay.step(0); replay.seek(selected) }
                     implicitHeight: 26
                     background: Rectangle {
@@ -246,14 +265,14 @@ Rectangle {
                         contentItem: Text { text: loopControl.text; color: "#28475c"; leftPadding: 24; verticalAlignment: Text.AlignVCenter; font: loopControl.font }
                     }
                     Item { Layout.fillWidth: true }
-                    Text { text: "橙色 同步前   青色 同步后"; color: "#5a758a"; font.pixelSize: 11 }
+                    Text { text: replay.cursorLabel; color: "#5a758a"; font.pixelSize: 11 }
                 }
             }
         }
         RowLayout {
             Layout.fillWidth: true
-            Text { text: replay.metrics; color: "#35596b"; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
-            Text { text: replay.status; color: "#708598"; font.pixelSize: 10 }
+            Text { objectName: "metricsText"; text: replay.metrics; color: "#35596b"; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
+            Text { objectName: "statusText"; text: replay.status; color: "#708598"; font.pixelSize: 10 }
         }
     }
     Rectangle {

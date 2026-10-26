@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PySide6 import QtWidgets
 from modlab.core import Config, interpolate
-from modlab.replay import prepare_replay, ReplayBridge
+from modlab.replay import prepare_replay, ReplayBridge, tube_mesh
 
 
 @pytest.mark.parametrize(
@@ -83,5 +83,62 @@ def test_marker_readout_timeline_and_end_behavior():
     assert b.index == 0 and b.playing
     b.step(1)
     assert b.index == 1 and not b.playing
+    b.timer.stop()
+    app.processEvents()
+
+
+def test_tube_thickness_gradient_and_degenerate_path():
+    points = np.column_stack([np.zeros(5), np.zeros(5), np.arange(5.0)])
+    mesh = tube_mesh(points)
+    assert mesh.shape == (4 * 6 * 6, 7)
+    assert np.isfinite(mesh).all()
+    np.testing.assert_allclose(np.linalg.norm(mesh[:, :2], axis=1), 1.6, atol=1e-6)
+    np.testing.assert_allclose(mesh[:, 3], 0.25 + 0.75 * mesh[:, 2] / 4)
+    assert np.all(mesh[:, 6] == 1)
+    assert tube_mesh(np.zeros((2, 3))).shape == (0, 7)
+    assert tube_mesh([]).shape == (0, 7)
+
+
+def test_continuous_cursor_window_and_context_cache():
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    b = ReplayBridge(
+        Config(payload_bits=257, timing_offset=0.37, frequency_offset=12.5)
+    )
+    b.loaded(prepare_replay(b.config))
+    original = b.data["after"].matched.copy()
+    for span in (8, 16, 32):
+        b.setSpan(span)
+        for pos in (0.0, 7.25, 15.9, 16.1, b.count - 1.0):
+            b.seek(int(pos))
+            left, right = b.window()
+            base = b.wave(b.data["after"])
+            decision = b.marker("after")
+            readout = b.readout
+            b._position = pos
+            b.update_frame()
+            assert b.window() == (left, right)
+            assert b.wave(b.data["after"]) is base
+            assert b.marker("after") == decision and b.readout == readout
+            result = b.data["after"]
+            sample_pos = np.interp(
+                pos, np.arange(b.count), result.sample_positions[b.data["indices"]]
+            )
+            v = interpolate(result.matched, np.array([sample_pos]))[0]
+            p = b.afterCursor
+            np.testing.assert_allclose(
+                [p.x(), p.y()],
+                np.array([v.real, v.imag]) / b.amplitude * 150,
+                atol=2e-5,
+            )
+            assert np.isclose(p.z(), (pos - left) / max(1, right - left) * 320 - 160)
+            np.testing.assert_allclose(
+                b.trail(result)[-1], [p.x(), p.y(), p.z()], atol=2e-5
+            )
+    b.setSpan(99)
+    assert b._span == 32
+    b.setSpan(16)
+    b.seek(20)
+    assert b.window() == (16, 32)
+    np.testing.assert_array_equal(original, b.data["after"].matched)
     b.timer.stop()
     app.processEvents()
