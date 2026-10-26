@@ -7,11 +7,11 @@ import csv
 import json
 import sys
 import traceback
-from PySide6 import QtCore, QtWidgets
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+from PySide6 import QtCore, QtGui, QtWidgets
 import numpy as np
 from .core import Config, simulate, export_result
 from . import plots, experiments
+from .plot_panel import PlotPanel
 
 STYLE = """
 QWidget {font-family:"Microsoft YaHei UI";font-size:12px;color:#233c55;}
@@ -35,6 +35,13 @@ QPushButton:disabled {color:#a1afbc;background:#edf1f5;}
 QPushButton#primary {background:#087f8c;color:white;border:none;font-weight:700;padding:9px 15px;}
 QPushButton#primary:hover {background:#096d78;}
 QComboBox,QSpinBox,QDoubleSpinBox,QLineEdit {background:#f6f9fc;border:1px solid #d4dfe9;border-radius:5px;min-height:27px;padding:1px 6px;}
+QComboBox QAbstractItemView {background:#ffffff;color:#18334e;selection-background-color:#087f8c;selection-color:#ffffff;border:1px solid #b6ccd9;outline:0;padding:4px;}
+QComboBox QAbstractItemView::item {min-height:30px;padding:4px 9px;color:#18334e;background:#ffffff;}
+QComboBox QAbstractItemView::item:selected,QComboBox QAbstractItemView::item:hover {background:#087f8c;color:#ffffff;}
+QMenu {background:#ffffff;color:#18334e;border:1px solid #b6ccd9;padding:5px;}
+QMenu::item {padding:7px 16px;}
+QMenu::item:selected {background:#087f8c;color:#ffffff;}
+QToolTip {background:#18334e;color:#ffffff;border:1px solid #53738f;padding:7px;}
 QCheckBox {spacing:7px;padding:4px 0;}
 QScrollArea {border:none;background:white;}
 QScrollArea > QWidget > QWidget {background:white;}
@@ -119,19 +126,6 @@ class Task(QtCore.QRunnable):
             self.signals.failed.emit(self.kind, traceback.format_exc())
 
 
-class PlotPanel(QtWidgets.QWidget):
-    def __init__(self):
-        super().__init__()
-        layout = QtWidgets.QVBoxLayout(self)
-        layout.setContentsMargins(5, 4, 5, 2)
-        self.fig = plots.figure()
-        self.canvas = FigureCanvasQTAgg(self.fig)
-        self.canvas.setMinimumSize(450, 330)
-        self.toolbar = NavigationToolbar2QT(self.canvas, self)
-        layout.addWidget(self.toolbar)
-        layout.addWidget(self.canvas, 1)
-
-
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self):
         super().__init__()
@@ -176,6 +170,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.preset.addItems(PRESETS)
         self.preset.setMinimumWidth(215)
         hl.addWidget(self.preset)
+        manual = QtWidgets.QPushButton("使用手册")
+        manual.clicked.connect(self.open_manual)
+        hl.addWidget(manual)
         self.export_btn = QtWidgets.QPushButton("导出结果")
         self.export_btn.setObjectName("primary")
         self.export_btn.clicked.connect(self.export_dialog)
@@ -358,6 +355,30 @@ class MainWindow(QtWidgets.QMainWindow):
             fontsize=11,
             color="#6b8499",
         )
+        self.exp_panel.on_plot_updated()
+        # 显式使用白底列表，避免 Windows 深色主题污染下拉菜单。
+        for combo in self.findChildren(QtWidgets.QComboBox):
+            combo.setView(QtWidgets.QListView())
+            palette = combo.view().palette()
+            for group in (
+                QtGui.QPalette.ColorGroup.Active,
+                QtGui.QPalette.ColorGroup.Inactive,
+            ):
+                palette.setColor(
+                    group, QtGui.QPalette.ColorRole.Base, QtGui.QColor("#ffffff")
+                )
+                palette.setColor(
+                    group, QtGui.QPalette.ColorRole.Text, QtGui.QColor("#18334e")
+                )
+                palette.setColor(
+                    group, QtGui.QPalette.ColorRole.Highlight, QtGui.QColor("#087f8c")
+                )
+                palette.setColor(
+                    group,
+                    QtGui.QPalette.ColorRole.HighlightedText,
+                    QtGui.QColor("#ffffff"),
+                )
+            combo.view().setPalette(palette)
         footer = QtWidgets.QHBoxLayout()
         self.message = QtWidgets.QLabel("准备计算…")
         self.message.setWordWrap(True)
@@ -380,6 +401,13 @@ class MainWindow(QtWidgets.QMainWindow):
         form.addRow(label, widget)
         getattr(widget, signal_name).connect(self.changed)
         return widget
+
+    def open_manual(self):
+        manual = Path(__file__).resolve().parents[1] / "docs" / "使用手册.html"
+        if not manual.exists() or not QtGui.QDesktopServices.openUrl(
+            QtCore.QUrl.fromLocalFile(str(manual))
+        ):
+            self.show_error("使用手册打开失败，请在 docs 文件夹中打开使用手册.html。")
 
     def combo(self, form, key, label, items):
         w = QtWidgets.QComboBox()
@@ -582,7 +610,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 "exp6": plots.draw_pulse,
             }
             funcs[kind](self.exp_panel.fig, data)
-            self.exp_panel.canvas.draw_idle()
+            self.exp_panel.on_plot_updated()
             notes = {
                 "exp0": "理想匹配抽样 AWGN 基准；每点至少 300 个误码或最多 240000 bit；95% Wilson 区间。",
                 "exp1": "QPSK / RRC；固定低通截止 180 Hz；Eb/N0=24 dB；只改变符号率。",
@@ -612,8 +640,8 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         plots.draw_link(self.link_panel.fig, r)
         plots.draw_spectrum(self.spectrum_panel.fig, r)
-        self.link_panel.canvas.draw_idle()
-        self.spectrum_panel.canvas.draw_idle()
+        self.link_panel.on_plot_updated()
+        self.spectrum_panel.on_plot_updated()
         noise = (
             "无加性噪声"
             if m["n0"] == 0
@@ -623,7 +651,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not m["bandpass_valid"]:
             msg += " · 载频偏低，实带通频带重叠；请提高载频"
         plots.draw_frame(self.frame_panel.fig, r)
-        self.frame_panel.canvas.draw_idle()
+        self.frame_panel.on_plot_updated()
         self.message.setText(msg)
         self.export_btn.setEnabled(True)
 
@@ -689,13 +717,11 @@ class MainWindow(QtWidgets.QMainWindow):
             (self.spectrum_panel, "spectrum"),
             (self.frame_panel, "frame"),
         ]:
-            panel.fig.savefig(path / (name + ".png"), dpi=180)
-            panel.fig.savefig(path / (name + ".svg"))
+            panel.save_full(path / name)
         if self.experiment_data is not None:
             ex = path / "experiment"
             ex.mkdir(exist_ok=True)
-            self.exp_panel.fig.savefig(ex / "comparison.png", dpi=180)
-            self.exp_panel.fig.savefig(ex / "comparison.svg")
+            self.exp_panel.save_full(ex / "comparison")
             (ex / "base_config.json").write_text(
                 json.dumps(
                     asdict(self.experiment_config), ensure_ascii=False, indent=2

@@ -44,6 +44,7 @@ def figure():
 
 def axes_grid(fig, rows=2, cols=2):
     fig.clear()
+    fig.set_layout_engine("constrained")
     axes = np.atleast_1d(fig.subplots(rows, cols)).ravel()
     for ax in axes:
         ax.grid(True, alpha=0.8)
@@ -138,7 +139,8 @@ def draw_link(fig, r):
     fs = cfg.fs * up
     t = np.arange(len(high)) / fs
     passband = np.sqrt(2) * np.real(high * np.exp(2j * np.pi * cfg.carrier_hz * t))
-    a.plot(t * 1000, passband, color=BLUE, lw=0.85)
+    (wave,) = a.plot(t * 1000, passband, color=BLUE, lw=0.85)
+    wave.set_gid("实带通波形")
     a.plot(
         t * 1000, np.sqrt(2) * abs(high), color=ORANGE, lw=0.9, alpha=0.8, label="包络"
     )
@@ -288,7 +290,7 @@ def draw_ber(fig, rows):
             + " 理论"
             + ("近似" if group[0]["theory_kind"] == "最近邻近似" else ""),
         )
-        a.errorbar(
+        observed = a.errorbar(
             x[nonzero],
             y[nonzero],
             yerr=[y[nonzero] - lo[nonzero], hi[nonzero] - y[nonzero]],
@@ -297,7 +299,9 @@ def draw_ber(fig, rows):
             ms=4,
             capsize=2,
         )
-        a.scatter(x[~nonzero], hi[~nonzero], marker="v", color=color, s=26)
+        observed.lines[0].set_gid(name + " 观测 BER")
+        upper = a.scatter(x[~nonzero], hi[~nonzero], marker="v", color=color, s=26)
+        upper.set_gid(name + " 零误码 95% 上界")
         b.plot(x, hi - lo, "o-", color=color, label=name, ms=3)
     a.set(
         title="理想同步 AWGN · 解析曲线与 Monte Carlo",

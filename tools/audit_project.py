@@ -7,7 +7,9 @@ from pathlib import Path
 from dataclasses import replace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from PySide6 import QtWidgets, QtTest
+from PySide6 import QtWidgets, QtTest, QtCore
+from matplotlib.backend_bases import MouseEvent
+import numpy as np
 from modlab.gui import MainWindow, PRESETS
 from modlab.core import Config
 
@@ -31,6 +33,42 @@ def run():
 
     QtTest.QTest.qWait(200)
     wait()
+    # 展开实际 Qt 下拉弹层，保存正常与选中项目的对比度证据。
+    for combo, name in [(w.controls["family"], "family"), (w.preset, "preset")]:
+        combo.showPopup()
+        QtTest.QTest.qWait(150)
+        combo.view().window().grab().save(str(target / f"dropdown_{name}.png"))
+        combo.hidePopup()
+    # 使用与界面相同的回调验证滚轮、读数、单图、完整导出及刷新。
+    panel = w.link_panel
+    panel.canvas.draw()
+    ax = panel._axes[0]
+    home = ax.get_xlim()
+    line = ax.lines[0]
+    x, y = line.get_xdata(orig=False), line.get_ydata(orig=False)
+    mid = len(x) // 2
+    px, py = ax.transData.transform((x[mid], y[mid]))
+    hover = MouseEvent("motion_notify_event", panel.canvas, px, py)
+    panel.on_motion(hover)
+    assert "光标坐标" not in panel.readout.text()
+    assert any(v.get_visible() for v in panel._annotations.values())
+    w.grab().save(str(target / "hover.png"))
+    scroll = MouseEvent(
+        "scroll_event", panel.canvas, px, py, button="up", step=2, key="x"
+    )
+    panel.on_scroll(scroll)
+    assert np.isclose(np.ptp(ax.get_xlim()), np.ptp(home) * 0.8**2)
+    panel.toggle_focus(ax)
+    panel.canvas.draw()
+    assert sum(a.get_visible() for a in panel.fig.axes) == 1
+    w.grab().save(str(target / "single_view.png"))
+    zoomed = ax.get_xlim()
+    w.export_to(target / "focused_export")
+    assert panel._focused is ax and np.allclose(ax.get_xlim(), zoomed)
+    panel.reset_view()
+    assert all(a.get_visible() for a in panel.fig.axes)
+    assert np.allclose(ax.get_xlim(), home)
+    assert (Path(__file__).resolve().parents[1] / "docs" / "使用手册.html").exists()
     records = []
     for i, (name, changes) in enumerate(PRESETS.items()):
         c = replace(Config(), **changes)
@@ -69,6 +107,7 @@ def run():
         w.run_experiment()
         wait()
         assert w.experiment_kind == "exp" + str(index), (index, w.message.text())
+        assert len(w.exp_panel._axes) > 0
         w.exp_panel.fig.savefig(target / f"experiment_{index}.png", dpi=130)
         w.grab().save(str(target / f"experiment_{index}_desktop.png"))
         exported = w.export_to(target / f"export_{index}")
@@ -114,6 +153,12 @@ def run():
     w.tabs.setCurrentIndex(0)
     QtTest.QTest.qWait(150)
     w.grab().save(str(target / "compact.png"))
+    panel.axes_combo.setCurrentIndex(2)
+    QtTest.QTest.mouseClick(panel.focus_btn, QtCore.Qt.MouseButton.LeftButton)
+    panel.canvas.draw()
+    w.grab().save(str(target / "compact_single.png"))
+    assert panel._focused is panel._axes[2]
+    QtTest.QTest.mouseClick(panel.reset_btn, QtCore.Qt.MouseButton.LeftButton)
     w.auto.setChecked(False)
     w.controls["frequency_offset"].setValue(100)
     w.run_link()
@@ -136,6 +181,9 @@ def run():
                 "experiments": 7,
                 "export_validation": True,
                 "boundary_validation": True,
+                "curve_interaction_validation": True,
+                "focused_export_validation": True,
+                "dropdown_popup_rendered": True,
             },
             indent=2,
         ),

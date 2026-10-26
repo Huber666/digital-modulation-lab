@@ -1,0 +1,198 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数字调制实验室说明与使用手册</title><style>
+    :root{color-scheme:light;font-family:'Microsoft YaHei','Segoe UI',sans-serif;color:#20354a;background:#edf2f7;line-height:1.85;scroll-behavior:smooth}
+    *{box-sizing:border-box}body{margin:0}a{color:#086d7a;text-decoration:none}a:hover{text-decoration:underline}
+    nav{position:fixed;left:0;top:0;bottom:0;width:270px;padding:30px 24px;background:#142c44;color:white;overflow:auto}
+    nav strong{display:block;font-size:21px;line-height:1.5;margin-bottom:8px}nav p{font-size:13px;color:#c8d8e5;line-height:1.7}nav a{display:block;color:#deedf5;padding:7px 0;font-size:14px}nav a:hover{color:#7be3dd}
+    main{max-width:1200px;margin:26px 30px 40px 300px;background:white;padding:40px 48px 60px;border-radius:12px;box-shadow:0 2px 20px #142c4409}
+    h1{font-size:30px;line-height:1.5;color:#142c44;margin:0 0 22px}h2{font-size:23px;color:#152f48;margin:46px 0 15px;scroll-margin-top:24px}h3{font-size:18px;color:#1c4859;margin:26px 0 10px}p{margin:12px 0;font-size:15px}li{padding:3px 0;font-size:15px}
+    table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7;margin:12px 0 20px}th,td{border:1px solid #d9e2e9;text-align:left;padding:10px 12px;vertical-align:top}th{background:#eaf2f6;color:#193d51;font-weight:700}tbody tr:nth-child(even){background:#f8fafc}.table-scroll{overflow:auto}
+    figure{margin:25px 0}img{display:block;width:100%;height:auto;border:1px solid #d9e2e9;border-radius:5px;cursor:zoom-in}figcaption{text-align:center;color:#60758b;font-size:13px;margin-top:6px}
+    .top{position:fixed;right:22px;bottom:20px;background:#087f8c;color:white;padding:8px 15px;border-radius:6px;border:none;cursor:pointer}.tip{color:#536e82;font-size:13px}
+    @media(min-width:1550px){main{margin-left:320px;margin-right:auto}}
+    @media(max-width:900px){nav{position:relative;width:auto;padding:20px 24px}nav a{display:inline-block;margin-right:18px}main{margin:15px;padding:25px 22px}h1{font-size:25px}}
+    @media print{nav,.top,.tip{display:none}main{margin:0;padding:0;max-width:none;box-shadow:none}body,:root{background:white}h2,h3{break-after:avoid}tr,figure{break-inside:avoid}img{max-height:15cm;object-fit:contain}p,table{font-size:10pt}h1{font-size:20pt}}
+    </style></head><body><nav><strong>数字调制实验室<br>说明与使用手册</strong><p>快速上手 · 曲线操作 · 参数定义<br>Ctrl+F 查找内容，点击图片查看原图</p><a href="#section-4">1 启动与快速体验</a><a href="#section-19">2 界面与更新方式</a><a href="#section-32">3 曲线查看与交互</a><a href="#section-58">4 调制参数</a><a href="#section-77">5 信道与噪声</a><a href="#section-98">6 数据帧与同步</a><a href="#section-116">7 指标与图表解读</a><a href="#section-134">8 七类专项实验</a><a href="#section-166">9 配置保存与结果导出</a><a href="#section-186">10 典型观察流程</a><a href="#section-194">11 常见问题</a></nav><main><p class="tip">离线使用 · 无需网络连接 · 支持浏览器查找和打印</p><h1 id="section-0">数字调制实验室说明与使用手册</h1>
+<p>本手册用于运行数字调制通信系统仿真、查看曲线、比较实验结果和导出数据。程序提供 ASK、PSK、QAM 调制、信道与接收处理，以及七类性能实验。先从预设体验完整链路，再改变单个参数观察结果。主界面的五项指标对应最近完成的链路计算，性能实验使用各图列明的独立条件。</p>
+<h2 id="section-4">1 启动与快速体验</h2>
+<p>本机双击项目文件夹中的“启动实验室.bat”。启动后自动计算标准 16-QAM 链路，完成时底部进度显示 100%。迁移至其他 Windows 电脑时，安装 Python 3.14，双击“安装环境.bat”安装固定依赖，再启动实验室。已验证运行环境为 Windows、Python 3.14.6、NumPy 2.5.4、SciPy 1.18.1、Matplotlib 3.11.2 和 PySide6 6.12.0。</p>
+<p>第一次使用按以下步骤操作：</p>
+<ol>
+<li>在右上角选择“16-QAM · 标准链路”，查看 BER、EVM、星座图和眼图。</li>
+<li>鼠标移到波形上，滚轮放大；按住左键拖动，移动当前观察区间。</li>
+<li>双击星座图进入单图查看，再双击返回总览。也可在图上方选择子图并点击“单图”。</li>
+<li>选择“载波与定时 · 同步前”和“载波与定时 · 同步后”，对照 BER 与星座。</li>
+<li>切换“性能实验”，选择实验后点击“运行专项实验”。</li>
+<li>点击右上角“导出结果”保存数据与完整图表。点击“使用手册”重新打开本文。</li>
+</ol>
+<figure><img src="images/界面总览.png" alt="界面总览" loading="lazy"><figcaption>界面总览</figcaption></figure>
+<h2 id="section-19">2 界面与更新方式</h2>
+<p>顶部预设一次设置完整链路。左侧“调制”“信道”“帧与同步”三个参数页分别控制发送、信道和接收处理。灰显控件不作用于当前选定模型，例如 AWGN 模式下低通截止频率灰显。</p>
+<p>“修改参数后自动更新”默认开启，停止输入 450 ms 后计算。连续修改多个参数时，可先取消自动更新，再点击“运行当前链路”。计算期间修改参数会排队，当前计算结束后刷新。计算异常时底部显示具体原因，上一组有效图表保留。读取预设或配置会立即运行链路。</p>
+<div class="table-scroll"><table><thead><tr>
+<th>主页面</th>
+<th>内容</th>
+<th>主要用途</th>
+</tr></thead><tbody>
+<tr><td>链路观测</td><td>实带通波形、基带符号与解调波形、接收星座、接收眼图</td><td>查看信号形态、判决偏差和码间串扰</td></tr>
+<tr><td>频谱与映射</td><td>复基带双边 PSD、实带通双边 PSD、发送映射、链路定义</td><td>比较带宽、载波、映射和速率</td></tr>
+<tr><td>比特与帧</td><td>前 96 bit 收发序列、分块 BER、帧结构、帧效率</td><td>定位误码并理解开销</td></tr>
+<tr><td>性能实验</td><td>七类独立对比实验</td><td>在明确控制条件下分析性能</td></tr>
+</tbody></table></div>
+<h2 id="section-32">3 曲线查看与交互</h2>
+<p>图表操作只改变显示范围，不改变仿真参数、样本或指标。四个页面共用同一套操作。图下方读数栏显示实际数据点或光标坐标，图上方工具提供操作入口。</p>
+<div class="table-scroll"><table><thead><tr>
+<th>操作</th>
+<th>方法</th>
+<th>结果</th>
+</tr></thead><tbody>
+<tr><td>滚轮缩放</td><td>鼠标放在目标子图内滚动</td><td>围绕鼠标位置缩放该子图；上滚放大，下滚缩小</td></tr>
+<tr><td>只缩放横轴</td><td>在画布内按住 X 并滚轮</td><td>纵轴范围保持不变</td></tr>
+<tr><td>只缩放纵轴</td><td>在画布内按住 Y 并滚轮</td><td>横轴范围保持不变；BER 对数轴按对数尺度缩放</td></tr>
+<tr><td>平移</td><td>点击“拖拽”，按住鼠标左键移动</td><td>移动观察区域，默认即为拖拽模式</td></tr>
+<tr><td>框选</td><td>点击“框选”，左键拖出矩形</td><td>放大框内区域；右键框选缩小</td></tr>
+<tr><td>单图查看</td><td>双击目标子图，或选择子图后点击“单图”</td><td>将该子图放大到主绘图区</td></tr>
+<tr><td>返回总览</td><td>单图中再次双击，或点击“总览”，或按 Esc</td><td>恢复多图布局并保留浏览范围；Esc 同时回到拖拽模式</td></tr>
+<tr><td>复位</td><td>点击“复位”或在画布内按 R</td><td>返回总览，恢复所有子图的初始坐标范围</td></tr>
+<tr><td>浏览历史</td><td>点击“后退”或“前进”</td><td>回退、重做缩放与平移范围；切换单图布局或更新数据后重建历史</td></tr>
+<tr><td>数据读数</td><td>移到曲线或散点附近</td><td>高亮邻近的实际样本，显示系列名称、横纵坐标与单位</td></tr>
+<tr><td>保存视图</td><td>点击图上方“保存视图”</td><td>保存当前范围和单图布局，可选 PNG 或 SVG</td></tr>
+</tbody></table></div>
+<p>快捷键作用于画布。先在图内点击一次，再使用 X、Y、R 或 Esc。曲线数据稠密时，先滚轮放大，再移动鼠标读取具体点。悬停未靠近样本时，读数栏明确显示“光标坐标”。柱状图显示光标坐标；眼图的多条轨迹按最近样本读取。显示精度为六位有效数字。</p>
+<p>为了分辨密集的 BER 曲线，先双击左侧 BER 图，再框选关心的 Eb/N0 区间，最后将鼠标移到曲线标记附近。主视图中的说明文本不参与子图选择。每次仿真更新后恢复总览和初始范围，防止沿用旧数据的缩放区间。</p>
+<figure><img src="images/单图查看.png" alt="单图查看" loading="lazy"><figcaption>单图查看</figcaption></figure>
+<p>“保存视图”保留当前浏览状态。顶部“导出结果”始终导出完整总览与初始坐标范围，并在导出后恢复当前浏览状态。由此可以同时保存局部观察图与完整实验图。</p>
+<h2 id="section-58">4 调制参数</h2>
+<div class="table-scroll"><table><thead><tr>
+<th>参数</th>
+<th>可选值或范围</th>
+<th>默认值</th>
+<th>含义</th>
+</tr></thead><tbody>
+<tr><td>调制方式与阶数</td><td>ASK 2/4/8；PSK 2/4/8/16；QAM 4/16/64</td><td>16-QAM</td><td>QAM 为方形星座</td></tr>
+<tr><td>比特映射</td><td>Gray、Natural</td><td>Gray</td><td>相邻星座标签的安排</td></tr>
+<tr><td>映射旋转</td><td>−180° 至 180°</td><td>0°</td><td>整体旋转发送星座，接收使用相同定义</td></tr>
+<tr><td>ASK 幅度级别</td><td>空白，或 M 个严格递增非负数</td><td>空白</td><td>空白采用 0,1,…,M−1，再归一化至 Es=1</td></tr>
+<tr><td>载波频率</td><td>100 至 10000 Hz</td><td>4000 Hz</td><td>实带通展示的载频</td></tr>
+<tr><td>符号率 Rs</td><td>10 至 1000 Baud</td><td>500 Baud</td><td>每秒发送的符号数</td></tr>
+<tr><td>脉冲成型</td><td>RRC、RC、Rect</td><td>RRC</td><td>根升余弦、升余弦、矩形</td></tr>
+<tr><td>滚降系数 α</td><td>0.05 至 1</td><td>0.35</td><td>作用于 RC 和 RRC</td></tr>
+<tr><td>每符号采样点 sps</td><td>8、16、32</td><td>16</td><td>复包络采样率 Fs=sps×Rs</td></tr>
+<tr><td>滤波跨度</td><td>8、12、16 T</td><td>12 T</td><td>有限长度 RC/RRC 的跨度</td></tr>
+</tbody></table></div>
+<p>ASK 使用单极性非负幅度星座，二阶默认即 OOK。输入自定义幅度时，例如四阶输入“0,1,2,4”，必须与当前阶数数量一致。Es=1 是均匀星座的平均符号能量归一化，不表示每个 ASK/QAM 符号能量相同。</p>
+<p>RRC 在发送和接收端各使用一个单位能量根升余弦滤波器。RC 在发送端使用升余弦，接收直接抽样并校准中心增益。Rect 使用矩形发送与匹配积分。单端 RC 与 RRC 匹配接收的噪声增益不同，比较时同时核对成型和接收处理。</p>
+<h2 id="section-77">5 信道与噪声</h2>
+<div class="table-scroll"><table><thead><tr>
+<th>参数</th>
+<th>可选值或范围</th>
+<th>默认值</th>
+<th>生效条件</th>
+</tr></thead><tbody>
+<tr><td>信道</td><td>AWGN、Bandlimited、Multipath</td><td>AWGN</td><td>白噪声、带限、两径</td></tr>
+<tr><td>噪声口径</td><td>SNR、Eb/N0</td><td>SNR</td><td>二者均为 0 至 30 dB</td></tr>
+<tr><td>噪声参数</td><td>0 至 30 dB</td><td>12 dB</td><td>按所选口径解释</td></tr>
+<tr><td>关闭加性白噪声</td><td>开启或关闭</td><td>关闭</td><td>选中后只移除加性白噪声</td></tr>
+<tr><td>低通截止频率</td><td>界面 1 至 15000 Hz，且小于 Fs/2</td><td>400 Hz</td><td>仅 Bandlimited 生效</td></tr>
+<tr><td>回波相对幅度</td><td>0 至 0.9</td><td>0.45</td><td>仅 Multipath 生效</td></tr>
+<tr><td>回波时延</td><td>0.1 至 2 T</td><td>0.65 T</td><td>仅 Multipath 生效</td></tr>
+<tr><td>回波相位</td><td>−180° 至 180°</td><td>55°</td><td>仅 Multipath 生效</td></tr>
+<tr><td>训练辅助 FIR 均衡</td><td>开启或关闭</td><td>关闭</td><td>11 抽头正则化复 FIR</td></tr>
+<tr><td>相位噪声步长</td><td>0 至 15 °/√符号</td><td>0</td><td>相位按 Wiener 随机游走累积</td></tr>
+</tbody></table></div>
+<p>SNR 是信道输出、接收滤波前有效段的波形功率与每样本噪声功率之比。Eb/N0 以发送 Es=1 和每符号 k=log₂M 个信息比特标定。理想单位能量条件下，Eb/N0(dB)≈SNR(dB)+10log₁₀(sps/k)。界面底部同时给出两种口径的数值；比较调制方式时先统一噪声定义。</p>
+<p>AWGN 在信道处理后加入复白噪声。Bandlimited 使用 129 抽头 FIR 低通，接收补偿已知群延迟。Multipath 将直达与一条指定幅度、相位、分数时延的回波叠加，并按抽头能量归一化；该两径参数在一帧内固定。</p>
+<p>“关闭加性白噪声”后，带限、两径、频偏、定时偏移和相位噪声仍按其设置生效。要检查理想无噪声恢复，应同时选 AWGN，并将频偏、相偏、定时偏移和相位噪声设为零。</p>
+<h2 id="section-98">6 数据帧与同步</h2>
+<div class="table-scroll"><table><thead><tr>
+<th>参数</th>
+<th>可选值或范围</th>
+<th>默认值</th>
+<th>含义</th>
+</tr></thead><tbody>
+<tr><td>负载</td><td>256 至 131072 bit</td><td>8192 bit</td><td>BER 统计对象</td></tr>
+<tr><td>训练序列</td><td>64 至 1024 符号</td><td>256 符号</td><td>同步与均衡使用的已知序列</td></tr>
+<tr><td>两端保护</td><td>每端 16 至 128 符号</td><td>每端 24 符号</td><td>保护滤波瞬态</td></tr>
+<tr><td>随机种子</td><td>界面 0 至 2147483647</td><td>2026</td><td>固定配置和种子可复现</td></tr>
+<tr><td>CRC-32</td><td>开启或关闭</td><td>开启</td><td>对负载进行帧校验</td></tr>
+<tr><td>频偏</td><td>−0.15Rs 至 0.15Rs Hz</td><td>0 Hz</td><td>静态载波频偏</td></tr>
+<tr><td>接收相偏</td><td>−180° 至 180°</td><td>0°</td><td>接收端固定相位偏移</td></tr>
+<tr><td>定时偏移</td><td>0 至 0.95 T</td><td>0 T</td><td>固定分数符号偏移</td></tr>
+<tr><td>训练辅助载波与定时同步</td><td>开启或关闭</td><td>关闭</td><td>从训练段估计并补偿偏移</td></tr>
+</tbody></table></div>
+<p>帧结构为前保护、训练、负载与 CRC、后保护。比特不足整数符号时填充，净帧效率计入训练、CRC、填充和两端保护。CRC 关闭时，卡片显示“关闭”；CRC 通过表示本次帧校验通过。</p>
+<p>同步假设帧起点已知，只使用训练符号和接收样本估计静态频偏、固定相位与分数定时。估计器不读取真实注入值，也不跟踪持续时钟漂移。频偏控件的绝对范围为 ±150 Hz，同时必须满足 ±0.15Rs；例如 Rs=500 Baud 时允许 ±75 Hz。</p>
+<h2 id="section-116">7 指标与图表解读</h2>
+<div class="table-scroll"><table><thead><tr>
+<th>指标或图表</th>
+<th>定义与读法</th>
+</tr></thead><tbody>
+<tr><td>BER</td><td>负载错误比特数 / 负载总比特数；零误码是当前有限帧的观测</td></tr>
+<tr><td>EVM RMS</td><td>负载判决输入与发送符号的误差 RMS / 发送 RMS，显示为百分数</td></tr>
+<tr><td>信息比特率</td><td>Rb=Rs×log₂M，不扣除帧开销</td></tr>
+<tr><td>频谱效率</td><td>Rb/B；RC/RRC 使用 B=(1+α)Rs，矩形使用首零点带宽 B=2Rs</td></tr>
+<tr><td>净负载效率</td><td>负载比特数 / 帧总符号承载比特数，含所有帧开销</td></tr>
+<tr><td>接收星座</td><td>接收处理后、判决前的负载样本；开启均衡时显示均衡输出</td></tr>
+<tr><td>接收眼图</td><td>接收滤波后、均衡前的连续 I 支路波形；中心虚线为判决时刻</td></tr>
+<tr><td>PSD</td><td>Welch 双边功率谱密度；横轴单位 Hz，基带与实带通分别显示</td></tr>
+<tr><td>比特对比</td><td>前 96 bit 收发序列；接收曲线下移 0.04 以便分辨，红点标误码</td></tr>
+</tbody></table></div>
+<p>有限跨度 RRC/RC 带来残余 ISI。矩形波形的频谱延伸到首零点之外。载频低于包络半带宽时，实带通正负频带重叠，底部给出提示；增大载频可分离频带。复基带计算与独立高采样率实带通展示分别完成。</p>
+<p>标准配置的复现参考为 16-QAM、Rs=500 Baud、RRC、α=0.35、SNR=12 dB、8192 bit、种子 2026：观测 0/8192 bit 误码，EVM 约 6.21%，Rb=2000 bit/s，频谱效率约 2.96 bit/s/Hz。更改成型、种子或噪声口径会改变结果。</p>
+<h2 id="section-134">8 七类专项实验</h2>
+<p>专项实验使用所选类别的固定控制条件，并在图上方说明。左侧链路设置提供基础配置，实验按自身规则覆盖部分参数；主界面指标卡始终显示最近完成的链路，不切换为专项指标。保存结果时，专项实验数据与独立基础配置位于 experiment 子目录。</p>
+<h3 id="section-138">误码率综合比较</h3>
+<p>比较 2-ASK、BPSK、QPSK、16-QAM、64-QAM，并在需要时加入当前调制方式。采用理想同步、匹配抽样 AWGN 基准，扫描 Eb/N0=0,2,…,18 dB，每点累计至少 300 个误码或达到 240000 bit。圆点是观测 BER，误差棒是常规 95% Wilson 区间；零误码用倒三角标出上界。CSV 保存误码数、总比特数、区间和理论类型。高阶 PSK 标明最近邻近似，ASK 与方形 QAM 使用高斯转移概率计算。</p>
+<h3 id="section-142">固定带宽与眼图</h3>
+<p>固定 QPSK、RRC、低通截止 180 Hz、Eb/N0=24 dB，比较 Rs=125、250、500、1000 Baud。依次观察眼图闭合与 BER，判断符号率相对固定通带的影响。</p>
+<h3 id="section-146">载波与定时同步</h3>
+<p>固定 AWGN、Eb/N0=20 dB，注入 0.025Rs 频偏、38° 相偏、0.37T 定时偏移。对照同步前后星座、训练误差、BER，以及注入值和估计值。箭头表示“注入 → 估计”。</p>
+<h3 id="section-150">相位噪声影响</h3>
+<p>固定 AWGN、Eb/N0=22 dB，比较 0、1、3、8 °/√符号的相位随机游走步长，查看随帧累积的星座转动和 BER。固定偏移同步与随时间累积的相位噪声是不同模型。</p>
+<h3 id="section-154">采样定理与成型</h3>
+<p>单音实验独立设置 Fs/f₀=1.3、2.2、8，对比参考信号、采样点、有限 sinc 重建及混叠频率。另图比较 Rect、RC、RRC 成型频响。通信链路的每符号采样点仍为 8、16、32；有限 sinc 核在窗口边缘存在截断误差。</p>
+<h3 id="section-158">调制特征与效率</h3>
+<p>固定 Es=1、相同 Rs、滚降系数和 Gray 映射，比较最小欧氏距离、频谱效率与达到 BER=10⁻³ 所需的 Eb/N0。ASK 为含载波功率的单极性星座。高阶 PSK 门限使用最近邻近似。读图时同时核对固定功率、速率与带宽的条件。</p>
+<h3 id="section-162">PSK 跳变与成型</h3>
+<p>采用同一 QPSK 序列、无噪声，对比 Rect 和 RRC 的包络相位、归一化 PSD 与眼图。PSK 的符号相位离散，连续波形的过渡由成型决定。包络零幅度处相位无定义，展开相位本身不构成连续相位调制的证明。</p>
+<h2 id="section-166">9 配置保存与结果导出</h2>
+<p>“保存配置”将左侧当前参数保存为 JSON；“读取配置”验证参数后运行。若修改参数后尚未运行，保存配置对应当前控件，而结果导出对应最近完成的有效计算。导出前先运行当前链路，使两者一致。</p>
+<p>“导出结果”选择的是父目录，程序在其下建立带时间戳的独立目录。反复导出不覆盖旧结果。专项实验运行期间导出按钮灰显，实验完成后恢复。专项实验可以取消，取消不替换上一次已完成的专项结果。</p>
+<div class="table-scroll"><table><thead><tr>
+<th>输出</th>
+<th>内容</th>
+<th>用途</th>
+</tr></thead><tbody>
+<tr><td>config.json</td><td>最近完成链路的完整配置</td><td>读取并复现实验</td></tr>
+<tr><td>metrics.json</td><td>BER、误码计数、EVM、速率、同步估计等</td><td>定量比较</td></tr>
+<tr><td>bits.csv</td><td>发送与恢复负载逐位对比</td><td>定位误码</td></tr>
+<tr><td>waveforms.npz</td><td>复基带波形、符号、抽样数据等 NumPy 数组</td><td>二次分析</td></tr>
+<tr><td>link / spectrum / frame PNG 与 SVG</td><td>完整链路、频谱与帧图</td><td>图片插入与矢量排版</td></tr>
+<tr><td>experiment/base_config.json</td><td>最近完成专项实验的独立基础配置</td><td>确认实验条件</td></tr>
+<tr><td>experiment/comparison PNG 与 SVG</td><td>完整专项对比图</td><td>对照结果</td></tr>
+<tr><td>experiment 中的 CSV 或 case_*</td><td>BER/效率/采样频响数据，或各组链路输出</td><td>复核专项数值</td></tr>
+<tr><td>README.txt</td><td>输出字段的简要说明</td><td>快速定位文件</td></tr>
+</tbody></table></div>
+<p>PNG 适合查看与插入文档，SVG 适合保持文字与曲线的缩放清晰度。配置和种子控制复现，保存指标时同时保留条件。读取 NPZ 使用 NumPy 的 load 函数。</p>
+<h2 id="section-186">10 典型观察流程</h2>
+<p>观察噪声：选标准链路，保持种子与其他参数不变，将 SNR 从 12 dB 改为 6 dB，运行后比较 EVM、误码和星座扩散。观察结束后重新选择标准预设恢复。</p>
+<p>观察同步：依次选择同步前后预设，保持注入偏移相同。检查 BER 和星座，再运行同步专项读取估计量。观察两径均衡：依次选择均衡前后预设，检查判决星座和误码，眼图仍对应均衡前节点。</p>
+<p>完成一组分析后，先保存配置，再导出完整结果。需要展示局部细节时，用单图和缩放确定范围，点击“保存视图”另存局部图。在对比记录中写明调制阶数、噪声口径、成型、信道、负载和种子。</p>
+<h2 id="section-194">11 常见问题</h2>
+<h3 id="section-196">窗口打开后曲线没有变化</h3>
+<p>先确认自动更新是否开启；关闭时点击“运行当前链路”。再查看底部是否存在参数错误，或专项实验正在计算。参数标签与指标属于不同计算时刻时，先运行一次链路完成更新。</p>
+<h3 id="section-200">放大后找不到原来的曲线</h3>
+<p>点击“复位”或在图内按 R，恢复全部子图范围。仅返回多图布局时按 Esc 或点击“总览”。连续滚轮操作可用“后退”逐步撤销。</p>
+<h3 id="section-204">星座或 BER 曲线太密</h3>
+<p>双击进入单图，框选目标区域，再悬停读取样本。星座保持 I/Q 等比例显示。BER 纵轴为对数坐标，缩放保留正值和数量级关系。</p>
+<h3 id="section-208">提示频偏超出范围或截止频率无效</h3>
+<p>频偏必须满足 |Δf|≤0.15Rs；增减 Rs 后重新核对。带限信道要求 0&lt;截止频率&lt;Fs/2，其中 Fs=sps×Rs。按底部提示调整，再运行。</p>
+<h3 id="section-212">无噪声时仍有误码或 EVM 不为零</h3>
+<p>关闭加性白噪声后，其他信道失真仍生效；先清零偏移并选 AWGN。有限长度滤波会留下残余 ISI，EVM 直接反映当前抽样误差。</p>
+<h3 id="section-216">零误码点没有出现在 BER 的零位置</h3>
+<p>对数纵轴没有零位置。专项图用倒三角绘制零误码点的 95% Wilson 上界，具体 bits、errors 和 ci_high 位于 ber.csv。</p>
+<h3 id="section-220">专项实验图与顶部指标不同</h3>
+<p>顶部卡片对应最近完成的当前链路，专项图对应实验独立条件。核对专项说明及导出的 experiment/base_config.json，不将两套条件混用。</p>
+<h3 id="section-224">图片保存失败或程序报错</h3>
+<p>选择有写入权限的目录，检查文件是否被其他软件占用。程序错误详情记录在 outputs/last_error.log。反馈问题时提供配置、操作步骤和错误日志即可复现定位。</p>
+<h3 id="section-228">字体或启动环境异常</h3>
+<p>Windows 界面使用微软雅黑。安装依赖时使用“安装环境.bat”所创建的 .venv；不要混用其他 Python 环境。命令行启动方式为 .venv/Scripts/python.exe main.py。完整自检命令为 .venv/Scripts/python.exe -m pytest -q。</p></main><button class="top" onclick="window.scrollTo({top:0,behavior:'smooth'})">回到顶部</button><script>document.querySelectorAll("figure img").forEach(img=>{img.addEventListener("click",()=>window.open(img.src,"_blank","noopener"));});</script></body></html>
