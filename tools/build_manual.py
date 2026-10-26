@@ -73,9 +73,9 @@ def build():
     @media print{nav,.top,.tip{display:none}main{margin:0;padding:0;max-width:none;box-shadow:none}body,:root{background:white}h2,h3{break-after:avoid}tr,figure{break-inside:avoid}img{max-height:15cm;object-fit:contain}p,table{font-size:10pt}h1{font-size:20pt}}
     """
     html = (
-        '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数字调制实验室说明与使用手册</title><style>'
+        '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数字调制通信仿真平台使用手册</title><style>'
         + style
-        + "</style></head><body><nav><strong>数字调制实验室<br>说明与使用手册</strong><p>快速上手 · 曲线操作 · 参数定义<br>Ctrl+F 查找内容，点击图片查看原图</p>"
+        + "</style></head><body><nav><strong>数字调制通信仿真平台<br>使用手册</strong><p>快速上手 · 曲线操作 · 参数定义<br>Ctrl+F 查找内容，点击图片查看原图</p>"
         + "".join(toc)
         + '</nav><main><p class="tip">离线使用 · 无需网络连接 · 支持浏览器查找和打印</p>'
         + "\n".join(body)

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数字调制实验室说明与使用手册</title><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数字调制通信仿真平台使用手册</title><style>
     :root{color-scheme:light;font-family:'Microsoft YaHei','Segoe UI',sans-serif;color:#20354a;background:#edf2f7;line-height:1.85;scroll-behavior:smooth}
     *{box-sizing:border-box}body{margin:0}a{color:#086d7a;text-decoration:none}a:hover{text-decoration:underline}
     nav{position:fixed;left:0;top:0;bottom:0;width:270px;padding:30px 24px;background:#142c44;color:white;overflow:auto}
@@ -11,7 +11,7 @@
     @media(min-width:1550px){main{margin-left:320px;margin-right:auto}}
     @media(max-width:900px){nav{position:relative;width:auto;padding:20px 24px}nav a{display:inline-block;margin-right:18px}main{margin:15px;padding:25px 22px}h1{font-size:25px}}
     @media print{nav,.top,.tip{display:none}main{margin:0;padding:0;max-width:none;box-shadow:none}body,:root{background:white}h2,h3{break-after:avoid}tr,figure{break-inside:avoid}img{max-height:15cm;object-fit:contain}p,table{font-size:10pt}h1{font-size:20pt}}
-    </style></head><body><nav><strong>数字调制实验室<br>说明与使用手册</strong><p>快速上手 · 曲线操作 · 参数定义<br>Ctrl+F 查找内容，点击图片查看原图</p><a href="#section-4">1 启动与快速体验</a><a href="#section-19">2 界面与更新方式</a><a href="#section-32">3 曲线查看与交互</a><a href="#section-58">4 调制参数</a><a href="#section-77">5 信道与噪声</a><a href="#section-98">6 数据帧与同步</a><a href="#section-116">7 指标与图表解读</a><a href="#section-134">8 七类专项实验</a><a href="#section-166">9 配置保存与结果导出</a><a href="#section-186">10 典型观察流程</a><a href="#section-194">11 常见问题</a></nav><main><p class="tip">离线使用 · 无需网络连接 · 支持浏览器查找和打印</p><h1 id="section-0">数字调制实验室说明与使用手册</h1>
+    </style></head><body><nav><strong>数字调制通信仿真平台<br>使用手册</strong><p>快速上手 · 曲线操作 · 参数定义<br>Ctrl+F 查找内容，点击图片查看原图</p><a href="#section-4">1 启动与快速体验</a><a href="#section-19">2 界面与更新方式</a><a href="#section-32">3 曲线查看与交互</a><a href="#section-58">4 调制参数</a><a href="#section-77">5 信道与噪声</a><a href="#section-98">6 数据帧与同步</a><a href="#section-116">7 指标与图表解读</a><a href="#section-134">8 七类专项实验</a><a href="#section-166">9 配置保存与结果导出</a><a href="#section-186">10 典型观察流程</a><a href="#section-194">11 常见问题</a></nav><main><p class="tip">离线使用 · 无需网络连接 · 支持浏览器查找和打印</p><h1 id="section-0">数字调制通信仿真平台使用手册</h1>
 <p>本手册用于运行数字调制通信系统仿真、查看曲线、比较实验结果和导出数据。程序提供 ASK、PSK、QAM 调制、信道与接收处理，以及七类性能实验。先从预设体验完整链路，再改变单个参数观察结果。主界面的五项指标对应最近完成的链路计算，性能实验使用各图列明的独立条件。</p>
 <h2 id="section-4">1 启动与快速体验</h2>
 <p>本机双击项目文件夹中的“启动实验室.bat”。启动后自动计算标准 16-QAM 链路，完成时底部进度显示 100%。迁移至其他 Windows 电脑时，安装 Python 3.14，双击“安装环境.bat”安装固定依赖，再启动实验室。已验证运行环境为 Windows、Python 3.14.6、NumPy 2.5.4、SciPy 1.18.1、Matplotlib 3.11.2 和 PySide6 6.12.0。</p>
@@ -26,7 +26,7 @@
 </ol>
 <figure><img src="images/界面总览.png" alt="界面总览" loading="lazy"><figcaption>界面总览</figcaption></figure>
 <h2 id="section-19">2 界面与更新方式</h2>
-<p>顶部预设一次设置完整链路。左侧“调制”“信道”“帧与同步”三个参数页分别控制发送、信道和接收处理。灰显控件不作用于当前选定模型，例如 AWGN 模式下低通截止频率灰显。</p>
+<p>界面左上角第一行显示“通信原理大作业”，第二行显示“光电2401 贺博”。顶部预设一次设置完整链路。左侧“调制”“信道”“帧与同步”三个参数页分别控制发送、信道和接收处理。灰显控件不作用于当前选定模型，例如 AWGN 模式下低通截止频率灰显。</p>
 <p>“修改参数后自动更新”默认开启，停止输入 450 ms 后计算。连续修改多个参数时，可先取消自动更新，再点击“运行当前链路”。计算期间修改参数会排队，当前计算结束后刷新。计算异常时底部显示具体原因，上一组有效图表保留。读取预设或配置会立即运行链路。</p>
 <div class="table-scroll"><table><thead><tr>
 <th>主页面</th>

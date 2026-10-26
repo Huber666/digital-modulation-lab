@@ -198,7 +198,7 @@ def build():
         elif line:
             story.append(Paragraph(formatted(line), styles["CN"]))
         index += 1
-    output = ROOT / "docs/说明与使用手册.pdf"
+    output = ROOT / "docs/数字调制通信仿真平台使用手册.pdf"
     doc = ManualDoc(
         str(output),
         pagesize=(210 * mm, 297 * mm),
@@ -206,7 +206,7 @@ def build():
         rightMargin=20 * mm,
         topMargin=19 * mm,
         bottomMargin=20 * mm,
-        title="数字调制实验室说明与使用手册",
+        title="数字调制通信仿真平台使用手册",
         author="",
     )
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
