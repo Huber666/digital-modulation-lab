@@ -7,6 +7,9 @@ import csv
 import json
 import sys
 import traceback
+import os
+
+os.environ.setdefault("QSG_RENDER_LOOP", "basic")
 from PySide6 import QtCore, QtGui, QtWidgets
 import numpy as np
 from .core import Config, simulate, export_result
@@ -171,6 +174,9 @@ class MainWindow(QtWidgets.QMainWindow):
         manual = QtWidgets.QPushButton("使用手册")
         manual.clicked.connect(self.open_manual)
         hl.addWidget(manual)
+        self.replay_btn = QtWidgets.QPushButton("动态演示")
+        self.replay_btn.clicked.connect(self.open_replay)
+        hl.addWidget(self.replay_btn)
         self.export_btn = QtWidgets.QPushButton("导出结果")
         self.export_btn.setObjectName("primary")
         self.export_btn.clicked.connect(self.export_dialog)
@@ -547,6 +553,23 @@ class MainWindow(QtWidgets.QMainWindow):
         self.task.signals.progress.connect(self.on_progress)
         self.pool.start(self.task)
 
+    def open_replay(self):
+        try:
+            from .replay import ReplayWindow
+
+            if not hasattr(self, "replay_window"):
+                self.replay_window = ReplayWindow(
+                    self.result.config if self.result else self.config()
+                )
+            elif not self.replay_window.view.isVisible():
+                self.replay_window.bridge.config = (
+                    self.result.config if self.result else self.config()
+                )
+                self.replay_window.bridge.load(0)
+            self.replay_window.show()
+        except Exception as error:
+            self.show_error("动态演示打开失败：" + str(error))
+
     def run_link(self):
         self.debounce.stop()
         if self.busy:
@@ -798,6 +821,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.message.setText("正在结束计算，请稍后再次关闭。")
             event.ignore()
         else:
+            if hasattr(self, "replay_window"):
+                self.replay_window.close()
             event.accept()
 
 

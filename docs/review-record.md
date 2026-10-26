@@ -130,3 +130,16 @@
 - 两轮 summary.json、preset_metrics.json、ber_results.json 完全一致。两轮额外打开无专项数据的页面，断言文字、色值、大小关系与无数据状态；1460×940 和 1120×760 两种窗口中，实际文字边界完整包含于画布。保存 empty_desktop.png 与 empty_compact.png，并查看两轮图片。
 - ruff F 类检查与 git diff --check 通过。两轮之间未修改程序。程序源文件按前述顺序连接 SHA-256：60cad411a71150e4666bb76a344771dc22b87afa58464caf2a9ff2bb7c873441。
 - 调研直接核对 Qt、PyQtGraph、Plotly、Three.js、VisPy 和 PyQt Fluent Widgets 官方资料；区分已实现功能与设计建议。二维星座的第三维、离线同步算法动画及 BER 零误码处理均写明数据定义，不以装饰效果代替仿真结果。
+
+## 原生三维动态演示验收
+
+检查日期：2026 年 10 月 26 日。主窗口新增“动态演示”入口，独立 Qt Quick 3D 窗口显示同步前后 I/Q/时间轨迹、真实抽样标记、星座与 I-t/Q-t 投影，以及联动时间轴、播放、步进、速度、循环、正交方向、旋转缩放和 PNG 保存。沿用固定的 PySide6 依赖；通信核心未修改。报告仍待用户确认项目后制作。
+
+开发检查发现并修复：QML 语法、原生控件不能自定义样式、Windows 线程渲染抓图互锁、时间轴回调刷新后丢失目标位置、关闭时失效信号对象、小窗口星座面积与标题裁切、下拉弹层对比度、三维轴标签可读性。正交方向改用正交相机。修复完成后重新执行以下两轮，两轮之间未修改程序、QML、测试或手册。
+
+- 第一轮：pytest 129 项全部通过，13.25 秒；tools/audit_project.py _qa_render/dynamic_final1 输出 AUDIT_COMPLETE；tools/audit_replay.py _qa_render/dynamic_replay1 输出 REPLAY_AUDIT_COMPLETE，均正常退出。新增 17 项测试覆盖 ASK/PSK/QAM、RRC/RC/Rect、非整符号负载、同一接收输入、抽样与连续波形及三维坐标一致、比特读数和播放末尾行为。同步演示 8192 bit 的 BER 为 0.458984375 → 0，估计频偏与定时分别接近 12.5 Hz 与 0.37T。
+- 第二轮：pytest 129 项全部通过，11.32 秒；完整验收 _qa_render/dynamic_final2 与动态验收 _qa_render/dynamic_replay2 均正常退出并输出完成标记。再次实际点击入口、预设和速度下拉、播放暂停、方向键、时间轴、波形选点、循环、三种正交方向、旋转、滚轮、双击复位、保存画面、隐藏重开与计算中配置刷新。最小 1040×740 窗口控件边界检查通过，Qt Quick 使用 Direct3D11，QML 错误列表为空。重新查看正常与小窗口、正交方向、末尾 257 bit 的 8-PSK 读数及原有实验图。
+- 每轮均覆盖原有 10 组预设、7 类专项、导出和边界流程；两轮 summary.json、preset_metrics.json、ber_results.json 完全相同，预设与 BER 数据也与此次修改前的 empty_state2 验收一致。动态两轮 summary.json 相同，同一输入断言成立。三维连续信号统一关闭均衡，使用各自抽样时刻对齐发送符号，不将离线处理回放描述为同步迭代收敛。
+- 手册 Markdown、HTML 与 PDF 同步增加动态演示操作和模型定义，替换主界面、单图截图并增加动态演示图。PDF 12 页分别按 1600 与 1200 像素长边渲染，两轮逐页查看标题、正文、表格、图片、页码和数学符号；11 个书签有效，3 张嵌入截图与源 PNG 逐像素一致。HTML 的 11 个目录锚点和 3 张图片路径有效。浏览器视觉预览未计入验收。两次运行交付检查脚本结果一致；语言扫描与人工复核未发现约定禁止的措辞和来源叙述，已删除的顶部提示未重新出现。
+- ruff F 类检查通过。文本文件 git diff --check 通过；生成的 PDF 按二进制内容验证，不将 PDF 内部结构空格作为文本空白错误处理。
+- 文件指纹：按路径排序，连接 modlab/*.py、modlab/qml/*.qml、tests/*.py 与 tools/audit_replay.py，各文件前加相对路径和零字节，SHA-256 为 528b46e6f974f4881e6adfe98add790c02a9b9a3f84774d1cc23e24bd395d4f6。PDF SHA-256 为 64f641626ea3f2e1cc9d585cc2b13a1591cbabbeb6e2cd71a8baff68c156539b。
