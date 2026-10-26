@@ -89,3 +89,14 @@
 - 两轮分别运行 10 组预设、7 类专项实验及交互、导出和边界流程；summary.json、preset_metrics.json、ber_results.json 完全一致。算法保持既有结果。
 - ruff F 类检查与 git diff --check 通过。两轮之间未修改程序。证据保存在上述两个目录。
 - 程序源文件按前述顺序连接的 SHA-256：364823de8034ad496724cedfbc97dde4bbc9d5132bd4501048213fb91f85378a。
+
+
+## 两行标题验收
+
+检查日期：2026 年 10 月 26 日。左上角改为两行，第一行为“通信原理大作业”，使用原主标题的白色 23 px 加粗样式；第二行为“光电2401 贺博”，使用浅色 11 px 小字。
+
+- 第一轮：pytest 全部 112 项通过，14.61 秒；tools/audit_project.py _qa_render/two_line_header1 输出 AUDIT_COMPLETE，进程正常退出。实际 Qt 截图中两行左对齐，字号区分清楚，顶部控件无挤压。
+- 第二轮：pytest 全部 112 项通过，13.80 秒；tools/audit_project.py _qa_render/two_line_header2 输出 AUDIT_COMPLETE，进程正常退出。重新检查正常窗口、单图和 1120×760 小窗口，标题、坐标、图例显示完整。
+- 每轮运行 10 组预设、7 类专项实验及交互、导出与边界流程；两轮 summary.json、preset_metrics.json、ber_results.json 完全一致，代表性算法指标保持不变。
+- ruff F 类检查与 git diff --check 通过。两轮之间未修改程序，证据位于上述两个目录。
+- 程序源文件按前述顺序连接的 SHA-256：b3f6a8386fea43568a1d10f7a59e4a0097491f6a37a2c028863cf2bc74bf7380。
