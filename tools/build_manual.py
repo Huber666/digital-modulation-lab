@@ -62,22 +62,22 @@ def build():
     :root{color-scheme:light;font-family:'Microsoft YaHei','Segoe UI',sans-serif;color:#20354a;background:#edf2f7;line-height:1.85;scroll-behavior:smooth}
     *{box-sizing:border-box}body{margin:0}a{color:#086d7a;text-decoration:none}a:hover{text-decoration:underline}
     nav{position:fixed;left:0;top:0;bottom:0;width:270px;padding:30px 24px;background:#142c44;color:white;overflow:auto}
-    nav strong{display:block;font-size:21px;line-height:1.5;margin-bottom:8px}nav p{font-size:13px;color:#c8d8e5;line-height:1.7}nav a{display:block;color:#deedf5;padding:7px 0;font-size:14px}nav a:hover{color:#7be3dd}
+    nav strong{display:block;font-size:21px;line-height:1.5;margin-bottom:8px}nav a{display:block;color:#deedf5;padding:7px 0;font-size:14px}nav a:hover{color:#7be3dd}
     main{max-width:1200px;margin:26px 30px 40px 300px;background:white;padding:40px 48px 60px;border-radius:12px;box-shadow:0 2px 20px #142c4409}
     h1{font-size:30px;line-height:1.5;color:#142c44;margin:0 0 22px}h2{font-size:23px;color:#152f48;margin:46px 0 15px;scroll-margin-top:24px}h3{font-size:18px;color:#1c4859;margin:26px 0 10px}p{margin:12px 0;font-size:15px}li{padding:3px 0;font-size:15px}
     table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7;margin:12px 0 20px}th,td{border:1px solid #d9e2e9;text-align:left;padding:10px 12px;vertical-align:top}th{background:#eaf2f6;color:#193d51;font-weight:700}tbody tr:nth-child(even){background:#f8fafc}.table-scroll{overflow:auto}
     figure{margin:25px 0}img{display:block;width:100%;height:auto;border:1px solid #d9e2e9;border-radius:5px;cursor:zoom-in}figcaption{text-align:center;color:#60758b;font-size:13px;margin-top:6px}
-    .top{position:fixed;right:22px;bottom:20px;background:#087f8c;color:white;padding:8px 15px;border-radius:6px;border:none;cursor:pointer}.tip{color:#536e82;font-size:13px}
+    .top{position:fixed;right:22px;bottom:20px;background:#087f8c;color:white;padding:8px 15px;border-radius:6px;border:none;cursor:pointer}
     @media(min-width:1550px){main{margin-left:320px;margin-right:auto}}
     @media(max-width:900px){nav{position:relative;width:auto;padding:20px 24px}nav a{display:inline-block;margin-right:18px}main{margin:15px;padding:25px 22px}h1{font-size:25px}}
-    @media print{nav,.top,.tip{display:none}main{margin:0;padding:0;max-width:none;box-shadow:none}body,:root{background:white}h2,h3{break-after:avoid}tr,figure{break-inside:avoid}img{max-height:15cm;object-fit:contain}p,table{font-size:10pt}h1{font-size:20pt}}
+    @media print{nav,.top{display:none}main{margin:0;padding:0;max-width:none;box-shadow:none}body,:root{background:white}h2,h3{break-after:avoid}tr,figure{break-inside:avoid}img{max-height:15cm;object-fit:contain}p,table{font-size:10pt}h1{font-size:20pt}}
     """
     html = (
         '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>数字调制通信仿真平台使用手册</title><style>'
         + style
-        + "</style></head><body><nav><strong>数字调制通信仿真平台<br>使用手册</strong><p>快速上手 · 曲线操作 · 参数定义<br>Ctrl+F 查找内容，点击图片查看原图</p>"
+        + "</style></head><body><nav><strong>数字调制通信仿真平台<br>使用手册</strong>"
         + "".join(toc)
-        + '</nav><main><p class="tip">离线使用 · 无需网络连接 · 支持浏览器查找和打印</p>'
+        + '</nav><main>'
         + "\n".join(body)
         + '</main><button class="top" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">回到顶部</button><script>document.querySelectorAll("figure img").forEach(img=>{img.addEventListener("click",()=>window.open(img.src,"_blank","noopener"));});</script></body></html>'
     )

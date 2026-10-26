@@ -111,3 +111,12 @@
 - 第一轮 pytest：112 项通过，13.77 秒；第二轮：112 项通过，13.84 秒，均正常退出。两轮完整 Qt 流程分别位于 _qa_render/manual_sync_gui1 和 _qa_render/manual_sync_gui2，各覆盖 10 组预设、7 类专项、交互、导出和边界，均输出 AUDIT_COMPLETE。
 - 两轮 summary.json、preset_metrics.json、ber_results.json 完全一致；通信算法未修改。ruff F 类检查及 git diff --check 通过。
 - 渲染证据：_qa_render/manual_sync1、_qa_render/manual_sync2。PDF SHA-256：b9f21f0852dcc534f9c254f663facd6ef4d5710942307d82020ba1cdbcc4d38c。
+
+
+## 网页手册提示文字清理
+
+检查日期：2026 年 10 月 26 日。删除侧栏的功能概述及 Ctrl+F/图片操作提示，删除正文上方的离线使用、网络与打印提示，并清理对应闲置样式。生成脚本和网页同步修改。
+
+- 第一轮：逐项检查三段指定文字已移除；手册标题、11 个目录锚点、两张当前界面图片路径保持有效。与修改前对比，正文从 h1 起的全部内容及图片交互脚本完全一致。
+- 第二轮：独立重新生成网页，字节指纹与第一轮一致；再次执行手册结构、图片、名称与语言检查，全部通过。PDF 原本不包含本次删除的提示，其文件指纹保持不变。ruff F 类与 git diff --check 通过。
+- 本次不修改仿真程序和 PDF，不重复计入算法或网页浏览器视觉验收。
