@@ -343,15 +343,23 @@ class MainWindow(QtWidgets.QMainWindow):
         ax = self.exp_panel.fig.subplots()
         ax.axis("off")
         ax.text(
-            0.5, 0.58, "让结论来自实验", ha="center", fontsize=23, fontweight="bold"
+            0.5,
+            0.58,
+            "运行专项实验以获取数据",
+            ha="center",
+            va="center",
+            fontsize=23,
+            fontweight="bold",
+            color="#858b93",
         )
         ax.text(
             0.5,
             0.44,
-            "BER · 信道带宽 · 同步恢复 · 相位噪声 · 采样定理",
+            "通讯原理大作业 光电2401 贺博",
             ha="center",
+            va="center",
             fontsize=11,
-            color="#6b8499",
+            color="#989ea5",
         )
         self.exp_panel.on_plot_updated()
         # 显式使用白底列表，避免 Windows 深色主题污染下拉菜单。
