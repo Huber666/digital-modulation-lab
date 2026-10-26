@@ -1,0 +1,6 @@
+{
+  "presets": 10,
+  "experiments": 7,
+  "export_validation": true,
+  "boundary_validation": true
+}

@@ -1,0 +1,19 @@
+{
+  "ber": 0.0,
+  "errors": 0,
+  "bits": 8192,
+  "evm_percent": 6.206928084648741,
+  "crc_ok": true,
+  "bit_rate": 2000.0,
+  "bandwidth_hz": 675.0,
+  "spectral_efficiency": 2.962962962962963,
+  "frame_efficiency": 0.8677966101694915,
+  "sample_snr_db": 12.0,
+  "ebn0_db": 18.10335886496288,
+  "n0": 0.0038690480400669926,
+  "signal_power": 0.06132027900007189,
+  "bandpass_valid": true,
+  "frequency_est_hz": 0.0,
+  "timing_est_symbols": 0.0,
+  "phase_est_deg": 0.0
+}

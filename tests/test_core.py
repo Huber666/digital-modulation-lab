@@ -1,0 +1,204 @@
+from dataclasses import replace
+import json
+import numpy as np
+import pytest
+from scipy.special import ndtr
+from modlab.core import Config, constellation, simulate, ber_theory, export_result
+from modlab.experiments import sync_study, channel_study, sampling_study
+
+CASES = [
+    ("ASK", 2),
+    ("ASK", 4),
+    ("ASK", 8),
+    ("PSK", 2),
+    ("PSK", 4),
+    ("PSK", 8),
+    ("PSK", 16),
+    ("QAM", 4),
+    ("QAM", 16),
+    ("QAM", 64),
+]
+
+
+@pytest.mark.parametrize("family,order", CASES)
+@pytest.mark.parametrize("mapping", ["Gray", "Natural"])
+@pytest.mark.parametrize("pulse", ["Rect", "RC", "RRC"])
+def test_noiseless_recovery(family, order, mapping, pulse):
+    c = Config(
+        family=family,
+        order=order,
+        mapping=mapping,
+        pulse=pulse,
+        noiseless=True,
+        payload_bits=4097,
+        phase_deg=23,
+    )
+    r = simulate(c)
+    assert r.metrics["errors"] == 0
+    assert r.metrics["crc_ok"]
+    assert np.mean(abs(r.points) ** 2) == pytest.approx(1)
+    assert np.isfinite(r.samples).all()
+
+
+@pytest.mark.parametrize("sps", [8, 16, 32])
+def test_matched_awgn_matches_theory(sps):
+    c = Config(
+        family="PSK",
+        order=2,
+        payload_bits=131072,
+        noise_mode="Eb/N0",
+        snr_db=4,
+        sps=sps,
+    )
+    r = simulate(c)
+    theory = ndtr(-np.sqrt(2 * 10**0.4))
+    se = np.sqrt(theory * (1 - theory) / r.metrics["bits"])
+    assert abs(r.metrics["ber"] - theory) < 5 * se
+
+
+@pytest.mark.parametrize(
+    "family,order", [("ASK", 2), ("ASK", 4), ("QAM", 16), ("QAM", 64)]
+)
+def test_theory_against_independent_montecarlo(family, order):
+    c = Config(family=family, order=order)
+    rng = np.random.default_rng(739)
+    pts = constellation(c)
+    k = int(np.log2(order))
+    n = 160000
+    db = 5
+    labels = rng.integers(0, order, n)
+    y = pts[labels] + (rng.standard_normal(n) + 1j * rng.standard_normal(n)) / np.sqrt(
+        2 * k * 10 ** (db / 10)
+    )
+    # Independent direct detector, without importing decide.
+    detected = np.argmin(abs(y[:, None] - pts[None, :]), axis=1)
+    differences = labels ^ detected
+    errors = sum(int(v).bit_count() for v in differences)
+    theory = float(ber_theory(c, [db])[0])
+    se = np.sqrt(theory * (1 - theory) / (n * k))
+    assert abs(errors / (n * k) - theory) < 6 * se
+
+
+@pytest.mark.parametrize("family,order", [("ASK", 4), ("PSK", 8), ("QAM", 16)])
+def test_sync_estimates_injected_impairments(family, order):
+    before, after = sync_study(Config(family=family, order=order))
+    assert before.metrics["ber"] > 0.2
+    assert after.metrics["ber"] < 0.002
+    assert abs(after.metrics["frequency_est_hz"] - 12.5) < 0.05
+    assert abs(after.metrics["timing_est_symbols"] - 0.37) < 0.025
+    assert abs(after.metrics["phase_est_deg"] - 38) < 2
+
+
+def test_equalizer_improves_two_path_channel():
+    c = Config(
+        channel="Multipath",
+        echo_gain=0.65,
+        echo_delay=1,
+        echo_phase=40,
+        snr_db=24,
+        noise_mode="Eb/N0",
+        synchronize=True,
+    )
+    before = simulate(c)
+    after = simulate(replace(c, equalizer=True))
+    assert before.metrics["ber"] > 0.1
+    assert after.metrics["ber"] < 0.01
+    assert after.metrics["evm_percent"] < before.metrics["evm_percent"] / 2
+
+
+def test_bandwidth_and_aliasing():
+    results = channel_study(Config())
+    assert results[0].metrics["ber"] == 0
+    assert results[-1].metrics["ber"] > 0.1
+    traces, _ = sampling_study(Config())
+    assert traces[0]["alias_hz"] == pytest.approx(1200)
+    assert traces[0]["rmse"] > 0.5
+    assert traces[-1]["rmse"] < 0.02
+
+
+def test_export_reproducibility_and_crc(tmp_path):
+    r = simulate(Config(payload_bits=4099))
+    export_result(r, tmp_path)
+    config = Config(
+        **json.loads((tmp_path / "config.json").read_text(encoding="utf-8"))
+    )
+    again = simulate(config)
+    assert np.array_equal(again.rx, r.rx)
+    bits = np.loadtxt(tmp_path / "bits.csv", delimiter=",", skiprows=1, dtype=int)
+    assert np.count_nonzero(bits[:, 1] != bits[:, 2]) == r.metrics["errors"]
+    assert len(bits) == 4099
+    assert r.metrics == json.loads(
+        (tmp_path / "metrics.json").read_text(encoding="utf-8")
+    )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        dict(order=8),
+        dict(snr_db=31),
+        dict(frequency_offset=100),
+        dict(family="ASK", order=4, ask_levels="0,1,1,3"),
+        dict(symbol_rate=0),
+        dict(channel="Bandlimited", cutoff_hz=9000),
+        dict(payload_bits=1024.5),
+        dict(snr_db=float("nan")),
+    ],
+)
+def test_invalid_config(changes):
+    with pytest.raises(ValueError):
+        replace(Config(), **changes).validate()
+
+
+@pytest.mark.parametrize("family,order", CASES)
+@pytest.mark.parametrize("offset", [-0.12, 0.12])
+def test_sync_range_without_knowledge_of_true_offset(family, order, offset):
+    c = Config(
+        family=family,
+        order=order,
+        payload_bits=1024,
+        frequency_offset=offset * 500,
+        phase_offset=-110,
+        timing_offset=0.82,
+        synchronize=True,
+        noise_mode="Eb/N0",
+        snr_db=30,
+    )
+    r = simulate(c)
+    assert abs(r.metrics["frequency_est_hz"] - c.frequency_offset) < 0.2
+    assert abs(r.metrics["timing_est_symbols"] - 0.82) < 0.06
+    assert r.metrics["ber"] < 0.02
+
+
+def test_waveform_rc_noise_gain_and_custom_ask():
+    # 单端 RC 的采样噪声增益必须保留，不能当成 RRC 匹配接收。
+    c = Config(
+        family="PSK",
+        order=2,
+        pulse="RC",
+        noise_mode="Eb/N0",
+        snr_db=8,
+        payload_bits=131072,
+    )
+    r = simulate(c)
+    assert r.metrics["ber"] > 0.05
+    custom = simulate(
+        Config(
+            family="ASK", order=4, ask_levels="0,1,3,6", phase_deg=35, noiseless=True
+        )
+    )
+    assert custom.metrics["errors"] == 0
+    assert custom.metrics["crc_ok"]
+
+
+def test_constellation_view_excludes_guard_symbols():
+    from modlab import plots
+
+    c = Config(family="QAM", order=16, payload_bits=256, noiseless=True)
+    r = simulate(c)
+    fig = plots.figure()
+    ax = fig.subplots()
+    plots._constellation(ax, r)
+    offsets = np.asarray(ax.collections[0].get_offsets())
+    assert len(offsets) == 72
+    assert np.min(np.linalg.norm(offsets, axis=1)) > 0.3
