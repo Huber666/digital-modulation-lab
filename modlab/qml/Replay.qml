@@ -15,7 +15,7 @@ Rectangle {
     property bool compact: height < 840
     property bool showBefore: true
     property bool showAfter: true
-    property bool focus3D: true
+    property bool focus3D: false
     function resetCamera() { cameraMode = 0; yaw = -32; pitch = -24; distance = 650 }
     focus: true
     Keys.onSpacePressed: replay.toggle()
@@ -137,8 +137,8 @@ Rectangle {
             onPositionChanged: mouse => {
                 if (pressed) {
                     root.cameraMode = 0
-                    root.yaw += (mouse.x-lastX)*0.4
-                    root.pitch = Math.max(-89, Math.min(89, root.pitch+(mouse.y-lastY)*0.4))
+                    root.yaw -= (mouse.x-lastX)*0.4
+                    root.pitch = Math.max(-89, Math.min(89, root.pitch-(mouse.y-lastY)*0.4))
                     lastX = mouse.x; lastY = mouse.y
                 }
             }

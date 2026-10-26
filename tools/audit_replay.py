@@ -79,7 +79,8 @@ def run():
     assert b._loop
     b.seek(120)
     shot("replay_desktop")
-    assert root.property("focus3D")
+    assert not root.property("focus3D")
+    assert item("projection0").isVisible() and item("projection3").isVisible()
     click("spanChoice")
     QtTest.QTest.keyClick(w.view, QtCore.Qt.Key.Key_Up)
     QtTest.QTest.keyClick(w.view, QtCore.Qt.Key.Key_Return)
@@ -110,6 +111,9 @@ def run():
     shot("replay_motion")
     b.setSpeed(32)
     b.seek(120)
+    click("focusMode")
+    assert root.property("focus3D")
+    shot("replay_focus")
     click("focusMode")
     assert not root.property("focus3D")
     shot("replay_details")
@@ -155,15 +159,19 @@ def run():
         assert root.property("cameraMode") == 1
         shot(name)
     click("camera3D")
-    scene = item("beforeScene")
-    p = point(scene)
-    QtTest.QTest.mousePress(w.view, QtCore.Qt.MouseButton.LeftButton, pos=p)
-    QtTest.QTest.mouseMove(w.view, p + QtCore.QPoint(70, 30), 100)
-    QtTest.QTest.mouseRelease(
-        w.view, QtCore.Qt.MouseButton.LeftButton, pos=p + QtCore.QPoint(70, 30)
-    )
-    assert root.property("yaw") != -32
-    assert root.property("pitch") != -24
+    for scene_name in ("beforeScene", "afterScene"):
+        for dx, dy in ((70, 0), (-70, 0), (0, 30), (0, -30)):
+            click("camera3D")
+            p = point(item(scene_name))
+            QtTest.QTest.mousePress(w.view, QtCore.Qt.MouseButton.LeftButton, pos=p)
+            QtTest.QTest.mouseMove(w.view, p + QtCore.QPoint(dx, dy), 100)
+            QtTest.QTest.mouseRelease(
+                w.view, QtCore.Qt.MouseButton.LeftButton, pos=p + QtCore.QPoint(dx, dy)
+            )
+            assert np.isclose(root.property("yaw"), -32 - dx * 0.4), (scene_name, dx)
+            assert np.isclose(root.property("pitch"), -24 - dy * 0.4), (scene_name, dy)
+            assert root.property("cameraMode") == 0
+    shot("replay_rotated")
     # 原生鼠标滚轮事件；两侧共享同一相机参数。
     from PySide6 import QtGui
 
@@ -252,6 +260,8 @@ def run():
         graphics_api=str(w.view.rendererInterface().graphicsApi()),
         continuous_frames=len(frames),
         continuous_motion=True,
+        default_projections_visible=True,
+        reversed_drag_both_scenes=True,
         mean_frame_interval_ms=round(
             1000 * (frames[-1][0] - frames[0][0]) / (len(frames) - 1), 2
         ),
