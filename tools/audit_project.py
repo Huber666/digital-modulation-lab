@@ -222,6 +222,37 @@ def run():
     w.run_link()
     wait()
     assert not w.result.metrics["bandpass_valid"]
+    # 自定义幅度曲线必须与标准 OOK 分组，CSV 保留原始幅度定义。
+    w.set_config(Config(family="ASK", order=2, ask_levels="1,2"))
+    w.run_link()
+    wait()
+    w.tabs.setCurrentIndex(3)
+    w.exp_combo.setCurrentIndex(0)
+    w.run_experiment()
+    wait()
+    rows = w.experiment_data
+    names = set(row["name"] for row in rows)
+    assert len(names) == 6
+    assert all(sum(row["name"] == name for row in rows) == 10 for name in names)
+    assert len(w.exp_panel.fig.axes[0].get_legend().get_texts()) == 6
+    w.resize(1460, 940)
+    QtTest.QTest.qWait(200)
+    w.grab().save(str(target / "custom_ask_ber.png"))
+    w.resize(1120, 760)
+    QtTest.QTest.qWait(200)
+    w.grab().save(str(target / "custom_ask_ber_compact.png"))
+    custom_export = w.export_to(target / "custom_ask_export")
+    import csv
+
+    with (custom_export / "experiment/ber.csv").open(
+        encoding="utf-8-sig", newline=""
+    ) as f:
+        exported_rows = list(csv.DictReader(f))
+    assert len(exported_rows) == 60
+    custom_rows = [row for row in exported_rows if "自定义幅度" in row["name"]]
+    assert len(custom_rows) == 10 and all(
+        row["ask_levels"] == "1,2" for row in custom_rows
+    )
     (target / "preset_metrics.json").write_text(
         json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -236,6 +267,7 @@ def run():
                 "focused_export_validation": True,
                 "dropdown_popup_rendered": True,
                 "config_import_validation": True,
+                "custom_ask_ber_export_validation": True,
             },
             indent=2,
         ),

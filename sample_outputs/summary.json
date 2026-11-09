@@ -6,5 +6,6 @@
   "curve_interaction_validation": true,
   "focused_export_validation": true,
   "dropdown_popup_rendered": true,
-  "config_import_validation": true
+  "config_import_validation": true,
+  "custom_ask_ber_export_validation": true
 }

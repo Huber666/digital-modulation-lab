@@ -21,19 +21,32 @@ def ber_sweep(config, progress=None, cancelled=None, bit_budget=240000):
     每点独立种子，累计至少 300 个误码或达到 bit_budget。
     返回 95% Wilson 区间；零误码保留 errors=0 并报告上界。
     """
-    selected = replace(config, phase_deg=0)
+    selected = replace(
+        config,
+        phase_deg=0,
+        ask_levels=config.ask_levels if config.family == "ASK" else "",
+    )
     cases = [
         replace(
             config, family="ASK", order=2, ask_levels="", mapping="Gray", phase_deg=0
         ),
-        replace(config, family="PSK", order=2, mapping="Gray", phase_deg=0),
-        replace(config, family="PSK", order=4, mapping="Gray", phase_deg=0),
-        replace(config, family="QAM", order=16, mapping="Gray", phase_deg=0),
-        replace(config, family="QAM", order=64, mapping="Gray", phase_deg=0),
+        replace(
+            config, family="PSK", order=2, ask_levels="", mapping="Gray", phase_deg=0
+        ),
+        replace(
+            config, family="PSK", order=4, ask_levels="", mapping="Gray", phase_deg=0
+        ),
+        replace(
+            config, family="QAM", order=16, ask_levels="", mapping="Gray", phase_deg=0
+        ),
+        replace(
+            config, family="QAM", order=64, ask_levels="", mapping="Gray", phase_deg=0
+        ),
     ]
     if not any(
-        (v.family, v.order, v.mapping, v.ask_levels)
-        == (selected.family, selected.order, selected.mapping, selected.ask_levels)
+        (v.family, v.order, v.mapping)
+        == (selected.family, selected.order, selected.mapping)
+        and np.allclose(constellation(v), constellation(selected), rtol=1e-13, atol=0)
         for v in cases
     ):
         cases.append(selected)
@@ -69,10 +82,16 @@ def ber_sweep(config, progress=None, cancelled=None, bit_budget=240000):
             rows.append(
                 dict(
                     name=f"{c.order}-{c.family}"
-                    + (" Natural" if c.mapping == "Natural" else ""),
+                    + (" Natural" if c.mapping == "Natural" else "")
+                    + (
+                        " 自定义幅度"
+                        if c.family == "ASK" and c.ask_levels.strip()
+                        else ""
+                    ),
                     family=c.family,
                     order=c.order,
                     mapping=c.mapping,
+                    ask_levels=c.ask_levels,
                     ebn0_db=float(db),
                     ber=errors / count,
                     errors=errors,

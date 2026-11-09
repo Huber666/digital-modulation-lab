@@ -255,7 +255,10 @@ def test_malformed_json_parameter_types_are_rejected(changes):
         replace(Config(), **changes).validate()
 
 
-@pytest.mark.parametrize("levels", ["0,1e280,2e280,3e280", "0,1e-280,2e-280,3e-280"])
+@pytest.mark.parametrize(
+    "levels",
+    ["0,1e280,2e280,3e280", "0,1e-280,2e-280,3e-280", "0,1e-320,2e-320,3e-320"],
+)
 def test_custom_ask_normalization_is_independent_of_amplitude_scale(levels):
     c = Config(
         family="ASK", order=4, ask_levels=levels, noiseless=True, payload_bits=256
@@ -289,3 +292,36 @@ def test_noise_power_and_receive_filter_gain(pulse, sps):
     sample_noise = (noisy.samples - clean.samples)[first : first + c.payload_bits]
     gain = 1 / clean.tx_taps[len(clean.tx_taps) // 2] ** 2 if pulse == "RC" else 1
     assert np.mean(abs(sample_noise) ** 2) == pytest.approx(n0 * gain, rel=0.03)
+
+
+@pytest.mark.parametrize("levels,expected_cases", [("1,2", 6), ("0,2", 5)])
+def test_ber_custom_ask_series_remain_distinct(levels, expected_cases):
+    from modlab.experiments import ber_sweep
+    from modlab import plots
+
+    rows = ber_sweep(Config(family="ASK", order=2, ask_levels=levels), bit_budget=1200)
+    names = set(v["name"] for v in rows)
+    assert len(names) == expected_cases
+    for name in names:
+        group = [v for v in rows if v["name"] == name]
+        assert len(group) == 10
+        assert len({v["ebn0_db"] for v in group}) == 10
+        assert len({v["ask_levels"] for v in group}) == 1
+    if expected_cases == 6:
+        custom = [v for v in rows if "自定义幅度" in v["name"]]
+        assert len(custom) == 10 and all(v["ask_levels"] == levels for v in custom)
+        assert custom[0]["theory"] > next(
+            v["theory"] for v in rows if v["name"] == "2-ASK" and v["ebn0_db"] == 0
+        )
+    fig = plots.figure()
+    plots.draw_ber(fig, rows)
+    assert len(fig.axes[0].get_legend().get_texts()) == expected_cases
+
+
+def test_inactive_ask_levels_do_not_duplicate_psk_ber_series():
+    from modlab.experiments import ber_sweep
+
+    rows = ber_sweep(
+        Config(family="PSK", order=4, ask_levels="0,1,2,3"), bit_budget=1200
+    )
+    assert len(rows) == 50 and all(v["ask_levels"] == "" for v in rows)

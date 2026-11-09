@@ -165,7 +165,9 @@ def constellation(c: Config):
             2 * axis[idx % side] - side + 1
         )
     # 先缩放再计算能量，使合法的极大/极小 ASK 幅度也能稳定归一化。
-    pts = pts / np.max(np.abs(pts))
+    scale = np.max(np.abs(pts))
+    # 极小复数的除法会在内部计算倒数时溢出；实虚部独立相除保持有限比值。
+    pts = pts.real / scale + 1j * (pts.imag / scale)
     pts = pts / np.sqrt(np.mean(np.abs(pts) ** 2))
     return pts * np.exp(1j * np.deg2rad(c.phase_deg))
 
