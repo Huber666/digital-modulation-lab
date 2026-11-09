@@ -732,6 +732,18 @@ class MainWindow(QtWidgets.QMainWindow):
                 c = Config(
                     **json.loads(Path(filename).read_text(encoding="utf-8"))
                 ).validate()
+                for key, value in asdict(c).items():
+                    control = self.controls[key]
+                    if isinstance(
+                        control, (QtWidgets.QSpinBox, QtWidgets.QDoubleSpinBox)
+                    ):
+                        if not control.minimum() <= value <= control.maximum() or (
+                            isinstance(control, QtWidgets.QDoubleSpinBox)
+                            and round(value, control.decimals()) != value
+                        ):
+                            raise ValueError(
+                                f"参数 {key} 超出界面范围或小数精度，请调整 JSON 后重新读取"
+                            )
                 self.set_config(c)
                 self.run_link()
             except (OSError, ValueError, TypeError) as e:

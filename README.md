@@ -4,7 +4,7 @@
 
 ## 启动
 
-本机环境已安装，双击“启动实验室.bat”打开界面。迁移到其他 Windows 电脑时，安装 Python 3.14，先运行“安装环境.bat”，再运行“启动实验室.bat”。已验证环境为 Windows、Python 3.14.6，依赖固定在 requirements.txt。
+完整解压后，在 Windows 电脑安装 64 位 Python 3.14 并启用 PATH，先运行“安装环境.bat”，再运行“启动实验室.bat”。首次安装依赖需要网络连接。已验证环境为 Windows、Python 3.14.6，依赖固定在 requirements.txt。
 
 命令行启动：.venv/Scripts/python.exe main.py
 

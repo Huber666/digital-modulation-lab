@@ -200,5 +200,92 @@ def test_constellation_view_excludes_guard_symbols():
     ax = fig.subplots()
     plots._constellation(ax, r)
     offsets = np.asarray(ax.collections[0].get_offsets())
-    assert len(offsets) == 72
+    assert len(offsets) == 64
     assert np.min(np.linalg.norm(offsets, axis=1)) > 0.3
+
+
+@pytest.mark.parametrize("pulse", ["Rect", "RC"])
+def test_channel_study_fixes_declared_rrc_condition(pulse):
+    results = channel_study(Config(pulse=pulse, payload_bits=256))
+    assert all(r.config.pulse == "RRC" for r in results)
+    assert [r.config.symbol_rate for r in results] == [125, 250, 500, 1000]
+
+
+def test_evm_uses_payload_symbols_and_short_eye_excludes_frame_tail():
+    from modlab import plots
+
+    c = Config(order=64, payload_bits=257, noise_mode="Eb/N0", snr_db=8)
+    r = simulate(c)
+    first = c.guard_symbols + c.pilot_symbols
+    count = (c.payload_bits + 5) // 6
+    target = r.symbols[first : first + count]
+    actual = r.samples[first : first + count]
+    expected = 100 * np.sqrt(
+        np.sum(abs(actual - target) ** 2) / np.sum(abs(target) ** 2)
+    )
+    assert r.metrics["evm_percent"] == pytest.approx(expected)
+    fig = plots.figure()
+    ax = fig.subplots()
+    plots._eye(ax, r)
+    traces = ax.lines[:-1]  # 最后一条为判决时刻虚线。
+    assert len(traces) == count - 9
+    for j, line in enumerate(traces):
+        center = first + 8 + j
+        assert center + 1 < first + count
+        assert line.get_ydata()[c.sps] == pytest.approx(
+            r.matched[int(r.sample_positions[center])].real
+        )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        dict(ask_levels=None),
+        dict(snr_db="12"),
+        dict(symbol_rate=None),
+        dict(synchronize="false"),
+        dict(crc=1),
+        dict(seed=True),
+        dict(noiseless=[]),
+        dict(rolloff=True),
+    ],
+)
+def test_malformed_json_parameter_types_are_rejected(changes):
+    with pytest.raises(ValueError):
+        replace(Config(), **changes).validate()
+
+
+@pytest.mark.parametrize("levels", ["0,1e280,2e280,3e280", "0,1e-280,2e-280,3e-280"])
+def test_custom_ask_normalization_is_independent_of_amplitude_scale(levels):
+    c = Config(
+        family="ASK", order=4, ask_levels=levels, noiseless=True, payload_bits=256
+    )
+    np.testing.assert_allclose(
+        constellation(c), constellation(replace(c, ask_levels=""))
+    )
+    r = simulate(c)
+    assert r.metrics["errors"] == 0 and r.metrics["crc_ok"]
+
+
+@pytest.mark.parametrize(
+    "pulse,sps", [("RRC", 8), ("RRC", 16), ("RRC", 32), ("Rect", 16), ("RC", 16)]
+)
+def test_noise_power_and_receive_filter_gain(pulse, sps):
+    c = Config(
+        family="PSK",
+        order=2,
+        pulse=pulse,
+        sps=sps,
+        payload_bits=32768,
+        noise_mode="Eb/N0",
+        snr_db=6,
+    )
+    noisy = simulate(c)
+    clean = simulate(replace(c, noiseless=True))
+    noise = noisy.rx - clean.rx
+    n0 = 10 ** (-0.6)
+    assert np.mean(abs(noise) ** 2) == pytest.approx(n0, rel=0.02)
+    first = c.guard_symbols + c.pilot_symbols
+    sample_noise = (noisy.samples - clean.samples)[first : first + c.payload_bits]
+    gain = 1 / clean.tx_taps[len(clean.tx_taps) // 2] ** 2 if pulse == "RC" else 1
+    assert np.mean(abs(sample_noise) ** 2) == pytest.approx(n0 * gain, rel=0.03)

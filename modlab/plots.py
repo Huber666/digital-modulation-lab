@@ -63,8 +63,14 @@ def _segment(r, symbols=12):
 def _eye(ax, r):
     c = r.config
     start = c.guard_symbols + c.pilot_symbols + 8
+    payload_end = (
+        c.guard_symbols
+        + c.pilot_symbols
+        + int(np.ceil(c.payload_bits / np.log2(c.order)))
+    )
     axis = np.linspace(-1, 1, 2 * c.sps + 1)
-    for i in range(start, min(start + 110, len(r.symbols) - 4)):
+    # 两侧各保留一个有效负载符号，避免短帧眼图混入 CRC 或零保护段。
+    for i in range(start, min(start + 110, payload_end - 1)):
         pos = r.sample_positions[i] + axis * c.sps
         vals = interpolate(r.matched, pos)
         ax.plot(axis, vals.real, color=TEAL, alpha=0.11, lw=0.8)
@@ -79,9 +85,7 @@ def _eye(ax, r):
 def _constellation(ax, r, before=False):
     c = r.config
     start = c.guard_symbols + c.pilot_symbols
-    payload_symbols = int(
-        np.ceil((c.payload_bits + (32 if c.crc else 0)) / np.log2(c.order))
-    )
+    payload_symbols = int(np.ceil(c.payload_bits / np.log2(c.order)))
     samples = (r.raw_samples if before else r.samples)[
         start : start + min(1800, payload_symbols)
     ]
@@ -465,7 +469,7 @@ def draw_frame(fig, r):
     left = 0
     for size, label, color in zip(
         parts,
-        ["保护", "训练", "负载 + CRC", "保护"],
+        ["保护", "训练", "负载 + CRC" if c.crc else "负载", "保护"],
         ["#c9d5df", BLUE, TEAL, "#c9d5df"],
     ):
         cax.barh(
@@ -473,7 +477,7 @@ def draw_frame(fig, r):
         )
         left += size
     cax.set(title="可配置数据帧结构", xlabel="符号索引", yticks=[])
-    cax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
+    cax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.62), ncol=2)
     d.axis("off")
     text = (
         f"数据与帧指标\n\n随机种子   {c.seed}\n负载长度   {c.payload_bits} bit\n训练长度   {c.pilot_symbols} 符号\n每端保护   {c.guard_symbols} 符号\nCRC-32   "
@@ -486,9 +490,9 @@ def draw_frame(fig, r):
         + ("CRC-32 开启" if c.crc else "CRC-32 关闭")
         + f"\n净负载效率 {100 * r.metrics['frame_efficiency']:.2f}%\n"
         f"净负载速率 {r.metrics['frame_efficiency'] * r.metrics['bit_rate']:.2f} bit/s\n\n"
-        "效率含训练、CRC、填充和保护开销。\n配置与种子确定全部发送数据。"
+        "开销含训练、CRC、填充和保护。\n配置与种子确定发送数据。"
     )
-    d.text(0.04, 0.95, text, va="top", linespacing=1.35, fontsize=9)
+    d.text(0.04, 0.97, text, va="top", linespacing=1.1, fontsize=8)
 
 
 def draw_efficiency(fig, rows):

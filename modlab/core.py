@@ -52,7 +52,16 @@ class Config:
 
     def validate(self):
         for name, value in asdict(self).items():
-            if isinstance(value, (int, float)) and not np.isfinite(value):
+            kind = self.__annotations__[name]
+            if kind == "bool" and not isinstance(value, bool):
+                raise ValueError(f"参数 {name} 必须为布尔值")
+            if kind == "str" and not isinstance(value, str):
+                raise ValueError(f"参数 {name} 必须为文本")
+            if kind in ("int", "float") and (
+                not isinstance(value, (int, float)) or isinstance(value, bool)
+            ):
+                raise ValueError(f"参数 {name} 必须为数值")
+            if kind in ("int", "float") and not np.isfinite(value):
                 raise ValueError(f"参数 {name} 必须为有限数值")
         for name in (
             "order",
@@ -155,6 +164,8 @@ def constellation(c: Config):
         pts = (2 * axis[idx // side] - side + 1) + 1j * (
             2 * axis[idx % side] - side + 1
         )
+    # 先缩放再计算能量，使合法的极大/极小 ASK 幅度也能稳定归一化。
+    pts = pts / np.max(np.abs(pts))
     pts = pts / np.sqrt(np.mean(np.abs(pts) ** 2))
     return pts * np.exp(1j * np.deg2rad(c.phase_deg))
 
@@ -416,8 +427,9 @@ def simulate(c: Config):
         decide(sampled[payload_start : payload_start + len(coded) // k], pts), k
     )
     errors = int(np.count_nonzero(payload != received[: len(payload)]))
-    target = syms[payload_start : payload_start + len(coded) // k]
-    actual = sampled[payload_start : payload_start + len(coded) // k]
+    payload_symbols = (len(payload) + k - 1) // k
+    target = syms[payload_start : payload_start + payload_symbols]
+    actual = sampled[payload_start : payload_start + payload_symbols]
     evm = float(np.sqrt(np.mean(abs(actual - target) ** 2) / np.mean(abs(target) ** 2)))
     crc_ok = (
         bool(

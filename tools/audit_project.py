@@ -4,7 +4,8 @@ import sys
 import json
 import time
 from pathlib import Path
-from dataclasses import replace
+from dataclasses import asdict, replace
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PySide6 import QtWidgets, QtTest, QtCore
@@ -33,6 +34,32 @@ def run():
 
     QtTest.QTest.qWait(200)
     wait()
+    # 外部 JSON 不能隐式改变类型、截断种子或舍入参数；拒绝时保留当前设置。
+    for changes in ({"crc": "false"}, {"seed": 2**32 - 1}, {"rolloff": 0.351}):
+        baseline = w.config()
+        candidate = target / "invalid_config.json"
+        candidate.write_text(
+            json.dumps({**asdict(baseline), **changes}), encoding="utf-8"
+        )
+        with patch.object(
+            QtWidgets.QFileDialog,
+            "getOpenFileName",
+            return_value=(str(candidate), "JSON"),
+        ):
+            w.load_config()
+        assert "读取失败" in w.message.text() and w.config() == baseline
+    # 当前控件即使无效，仍能读取一份合法配置恢复。
+    w.auto.setChecked(False)
+    w.controls["frequency_offset"].setValue(100)
+    valid = target / "valid_config.json"
+    valid.write_text(json.dumps(asdict(Config())), encoding="utf-8")
+    with patch.object(
+        QtWidgets.QFileDialog, "getOpenFileName", return_value=(str(valid), "JSON")
+    ):
+        w.load_config()
+    wait()
+    assert w.config() == Config() and w.result.config == Config()
+    w.auto.setChecked(True)
     # 展开实际 Qt 下拉弹层，保存正常与选中项目的对比度证据。
     for combo, name in [(w.controls["family"], "family"), (w.preset, "preset")]:
         combo.showPopup()
@@ -167,6 +194,30 @@ def run():
     w.run_link()
     wait()
     assert w.result.config.symbol_rate == 10
+    w.set_config(Config(order=64, payload_bits=257, crc=False, noiseless=True))
+    w.run_link()
+    wait()
+    w.tabs.setCurrentIndex(2)
+    QtTest.QTest.qWait(150)
+    assert w.result.metrics["errors"] == 0
+    assert w.metric_labels["crc"].text() == "关闭"
+    assert all("CRC" not in v.get_label() for v in w.frame_panel.fig.axes[2].containers)
+    w.frame_panel.canvas.draw()
+    renderer = w.frame_panel.canvas.get_renderer()
+    frame_ax = w.frame_panel.fig.axes[2]
+    legend_box = frame_ax.get_legend().get_window_extent(renderer)
+    xlabel_box = frame_ax.xaxis.label.get_window_extent(renderer)
+    assert legend_box.y1 < xlabel_box.y0
+    for text in w.frame_panel.fig.axes[3].texts:
+        box = text.get_window_extent(renderer)
+        assert box.y0 >= 0 and box.y1 <= w.frame_panel.fig.bbox.height
+    w.grab().save(str(target / "short_frame_crc_off.png"))
+    w.tabs.setCurrentIndex(0)
+    QtTest.QTest.qWait(150)
+    assert (
+        len(w.link_panel.fig.axes[3].lines) == 35
+    )  # 34 个有效负载眼图轨迹 + 判决虚线。
+    w.grab().save(str(target / "short_frame_eye.png"))
     w.set_config(Config(symbol_rate=1000, carrier_hz=100, snr_db=0, payload_bits=256))
     w.run_link()
     wait()
@@ -184,6 +235,7 @@ def run():
                 "curve_interaction_validation": True,
                 "focused_export_validation": True,
                 "dropdown_popup_rendered": True,
+                "config_import_validation": True,
             },
             indent=2,
         ),

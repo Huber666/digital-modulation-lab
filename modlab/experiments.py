@@ -104,6 +104,7 @@ def channel_study(c, progress=None, cancelled=None):
             order=4,
             ask_levels="",
             mapping="Gray",
+            pulse="RRC",
             symbol_rate=float(rs),
             channel="Bandlimited",
             cutoff_hz=180,

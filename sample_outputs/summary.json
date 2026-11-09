@@ -2,5 +2,9 @@
   "presets": 10,
   "experiments": 7,
   "export_validation": true,
-  "boundary_validation": true
+  "boundary_validation": true,
+  "curve_interaction_validation": true,
+  "focused_export_validation": true,
+  "dropdown_popup_rendered": true,
+  "config_import_validation": true
 }
