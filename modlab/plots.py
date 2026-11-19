@@ -260,17 +260,20 @@ def draw_spectrum(fig, r):
     bit_rate = r.metrics["bit_rate"]
     eta = r.metrics["spectral_efficiency"]
     d.axis("off")
+    band_name = "首零点带宽" if cfg.pulse == "Rect" else "RC 理论带宽"
+    overlap = "内部无重叠" if r.metrics["bandpass_valid"] else "重叠"
     summary = (
-        f"链路定义与计算口径\n\nEs = 1（均匀星座） · k = {k} bit/符号\nFs = {cfg.fs:g} Hz = {cfg.sps} Rs\n信息比特率 Rb = {bit_rate:g} bit/s\n"
-        + ("首零点带宽" if cfg.pulse == "Rect" else "RC 理论带宽")
-        + f" B = {r.metrics['bandwidth_hz']:g} Hz\n频谱效率 = {eta:.3f} bit/s/Hz\n帧净负载效率 = {100 * r.metrics['frame_efficiency']:.1f}%\n\n复基带用于计算；带通展示独立高采样率。\n"
-        + (
-            "载频高于包络半带宽，正负频带分离。"
-            if r.metrics["bandpass_valid"]
-            else "当前载频低于包络半带宽，实带通频带重叠。"
-        )
+        f"均匀星座 Es = 1 · 每符号 {k} bit\n"
+        f"采样率 Fs = {cfg.fs:g} Hz = {cfg.sps} Rs\n"
+        f"比特率 Rb = {bit_rate:g} bit/s\n"
+        f"{band_name} B = {r.metrics['bandwidth_hz']:g} Hz\n"
+        f"频谱效率 {eta:.3f} bit/s/Hz · 净负载占比 {100 * r.metrics['frame_efficiency']:.1f}%\n"
+        f"按带宽 B 计，正负频带{overlap}。\n"
+        "复基带计算，带通波形单独提高采样率。"
     )
-    d.text(0.03, 0.96, summary, va="top", linespacing=1.35, fontsize=9)
+    if cfg.pulse == "Rect":
+        summary += "\n矩形脉冲在首零点以外仍有旁瓣。"
+    d.text(0.03, 0.97, summary, va="top", linespacing=1.1, fontsize=8)
 
 
 def draw_ber(fig, rows):
@@ -362,17 +365,17 @@ def draw_sync(fig, pair):
     cax.set(title="训练序列逐符号误差", xlabel="训练符号索引", ylabel="误差功率 / dB")
     cax.legend(fontsize=8)
     d.axis("off")
-    text = f"训练辅助载波与定时恢复\n\n注入频偏   {cfg.frequency_offset:.3f} Hz\n估计频偏   {after.metrics['frequency_est_hz']:.3f} Hz\n注入相位   {cfg.phase_offset:.2f}°\n估计相位   {after.metrics['phase_est_deg']:.2f}°\n注入定时   {cfg.timing_offset:.3f} T\n估计定时   {after.metrics['timing_est_symbols']:.3f} T\n\n同步前 BER   {before.metrics['ber']:.5f}\n同步后 BER   {after.metrics['ber']:.5f}\n训练相干度   {after.sync['training_coherence']:.4f}\n\n已知帧起点；估计器仅使用训练符号与接收样本。\n当前实验为静态频偏和定时偏移，不含时钟漂移。"
     text = (
-        f"训练辅助载波与定时恢复\n\n"
+        "载波与定时恢复（注入值 → 估计值）\n"
         f"频偏  {cfg.frequency_offset:.3f} → {after.metrics['frequency_est_hz']:.3f} Hz\n"
         f"相位  {cfg.phase_offset:.2f} → {after.metrics['phase_est_deg']:.2f}°\n"
-        f"定时  {cfg.timing_offset:.3f} → {after.metrics['timing_est_symbols']:.3f} T\n\n"
-        f"BER  {before.metrics['ber']:.5f} → {after.metrics['ber']:.5f}\n"
-        f"训练相干度  {after.sync['training_coherence']:.4f}\n\n"
-        "已知帧起点；仅由训练符号估计偏移。\n箭头：注入值 → 估计值；不含时钟漂移。"
+        f"定时  {cfg.timing_offset:.3f} → {after.metrics['timing_est_symbols']:.3f} T\n"
+        f"同步前后 BER  {before.metrics['ber']:.5f} → {after.metrics['ber']:.5f}\n"
+        f"训练相干度  {after.sync['training_coherence']:.4f}\n"
+        "已知帧起点，使用接收训练段估计偏移。\n"
+        "频偏与定时偏移恒定，时钟漂移为零。"
     )
-    d.text(0.03, 0.97, text, va="top", fontsize=9, linespacing=1.3)
+    d.text(0.03, 0.97, text, va="top", fontsize=8, linespacing=1.1)
 
 
 def draw_phase(fig, results):

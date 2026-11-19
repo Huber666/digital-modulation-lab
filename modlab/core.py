@@ -381,6 +381,9 @@ def simulate(c: Config):
     hr = h[::-1] if c.pulse != "RC" else np.array([1.0])
     delay = (len(h) - 1) / 2 + (len(hr) - 1) / 2 + channel_delay
     matched_raw = signal.fftconvolve(rx, hr)
+    raw = interpolate(matched_raw, delay + np.arange(len(syms)) * c.sps)
+    if c.pulse == "RC":
+        raw /= h[len(h) // 2]
     start = delay + c.guard_symbols * c.sps
     sync = {
         "timing_samples": 0.0,
@@ -419,9 +422,6 @@ def simulate(c: Config):
     if c.pulse == "RC" and not c.synchronize:
         sampled /= h[len(h) // 2]
         matched /= h[len(h) // 2]
-    raw = interpolate(matched_raw, delay + np.arange(len(syms)) * c.sps)
-    if c.pulse == "RC":
-        raw /= h[len(h) // 2]
     if c.equalizer:
         sampled, weights = fit_equalizer(sampled, pilots, c.guard_symbols)
     payload_start = c.guard_symbols + c.pilot_symbols
@@ -447,7 +447,9 @@ def simulate(c: Config):
     bandwidth = (
         (1 + c.rolloff) * c.symbol_rate if c.pulse != "Rect" else 2 * c.symbol_rate
     )
-    bandpass_valid = c.carrier_hz > bandwidth / 2
+    bandpass_valid = c.carrier_hz >= bandwidth / 2 or bool(
+        np.isclose(c.carrier_hz, bandwidth / 2, rtol=1e-14, atol=0)
+    )
     metrics = dict(
         ber=errors / len(payload),
         errors=errors,

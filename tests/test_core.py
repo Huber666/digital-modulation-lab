@@ -20,6 +20,23 @@ CASES = [
 ]
 
 
+def test_rc_before_sync_samples_have_one_gain_correction():
+    c = Config(pulse="RC", noiseless=True)
+    r = simulate(c)
+    first = c.guard_symbols + c.pilot_symbols
+    stop = first + c.payload_bits // 4
+    np.testing.assert_allclose(r.raw_samples[first:stop], r.symbols[first:stop], atol=1e-12)
+    np.testing.assert_allclose(r.raw_samples, r.samples, atol=1e-12)
+
+
+@pytest.mark.parametrize("pulse,edge", [("RC", 275), ("RRC", 275), ("Rect", 500)])
+def test_nominal_band_edges_may_touch(pulse, edge):
+    c = Config(pulse=pulse, rolloff=0.1, symbol_rate=500, payload_bits=256)
+    for delta, valid in [(-1, False), (0, True), (1, True)]:
+        r = simulate(replace(c, carrier_hz=edge + delta))
+        assert r.metrics["bandpass_valid"] == valid
+
+
 @pytest.mark.parametrize("family,order", CASES)
 @pytest.mark.parametrize("mapping", ["Gray", "Natural"])
 @pytest.mark.parametrize("pulse", ["Rect", "RC", "RRC"])

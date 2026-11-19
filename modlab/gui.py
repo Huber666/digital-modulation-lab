@@ -678,7 +678,7 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         msg = f"{r.config.order}-{r.config.family} · {m['errors']} / {m['bits']} bit 错误 · {noise}"
         if not m["bandpass_valid"]:
-            msg += " · 载频偏低，实带通频带重叠；请提高载频"
+            msg += " · 载频低于 B/2，标注带宽内正负频带重叠"
         plots.draw_frame(self.frame_panel.fig, r)
         self.frame_panel.on_plot_updated()
         self.message.setText(msg)

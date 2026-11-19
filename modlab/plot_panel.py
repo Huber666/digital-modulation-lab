@@ -16,7 +16,7 @@ class PlotPanel(QtWidgets.QWidget):
         super().__init__()
         self.fig = plots.figure()
         self.canvas = FigureCanvasQTAgg(self.fig)
-        self.canvas.setMinimumSize(430, 300)
+        self.canvas.setMinimumSize(430, 220)
         self.canvas.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         # 保留 Matplotlib 的拖拽、框选及历史管理，使用中文可见控件。
         self.toolbar = NavigationToolbar2QT(self.canvas, self)
