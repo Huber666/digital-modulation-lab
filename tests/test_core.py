@@ -56,6 +56,16 @@ def test_matched_awgn_matches_theory(sps):
     assert abs(r.metrics["ber"] - theory) < 5 * se
 
 
+@pytest.mark.parametrize("family,order,factor", [("ASK", 2, 1), ("QAM", 4, 2)])
+def test_high_snr_ber_matches_closed_form(family, order, factor):
+    from math import erfc, sqrt
+
+    db = np.array([0., 8., 14., 16., 18., 20., 24.])
+    expected = [0.5 * erfc(sqrt(factor * 10 ** (x / 10) / 2)) for x in db]
+    actual = ber_theory(Config(family=family, order=order), db)
+    np.testing.assert_allclose(actual, expected, rtol=3e-13, atol=0)
+
+
 @pytest.mark.parametrize(
     "family,order", [("ASK", 2), ("ASK", 4), ("QAM", 16), ("QAM", 64)]
 )

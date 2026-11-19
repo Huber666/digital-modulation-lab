@@ -520,9 +520,12 @@ def ber_theory(c, ebn0_db):
     out = np.zeros_like(e)
     for i in range(len(pts)):
         for j, label in enumerate(order):
-            prob = special.ndtr((edges[j + 1] - pts[i]) / sigma) - special.ndtr(
-                (edges[j] - pts[i]) / sigma
-            )
+            lower = edges[j] - pts[i]
+            upper = edges[j + 1] - pts[i]
+            # 右尾按高斯对称性转为左尾，避免两个接近 1 的累积概率相减。
+            if lower >= 0:
+                lower, upper = -upper, -lower
+            prob = special.ndtr(upper / sigma) - special.ndtr(lower / sigma)
             out += prob * int(i ^ int(label)).bit_count() / (len(pts) * axis_k)
     return out
 
