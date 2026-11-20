@@ -195,8 +195,8 @@ def draw_spectrum(fig, r):
     a, b, cax, d = axes_grid(fig)
     cfg = r.config
 
-    def psd(ax, x, fs, label, color):
-        n = min(4096, len(x))
+    def psd(ax, x, fs, label, color, segment_length=4096):
+        n = min(segment_length, len(x))
         f, p = signal.welch(
             x,
             fs=fs,
@@ -234,7 +234,9 @@ def draw_spectrum(fig, r):
     fs = cfg.fs * up
     tt = np.arange(len(high)) / fs
     real = np.sqrt(2) * np.real(high * np.exp(2j * np.pi * cfg.carrier_hz * tt))
-    psd(b, real, fs, "实带通信号", BLUE)
+    # 高载频上采样后仍观察至少 16 个符号周期，保持窄带频谱的分辨率。
+    segment_length = max(4096, 16 * cfg.sps * up)
+    psd(b, real, fs, "实带通信号", BLUE, segment_length)
     b.set(
         title="实带通双边功率谱密度",
         xlabel="频率 / Hz",
@@ -516,7 +518,11 @@ def draw_efficiency(fig, rows):
     d.text(
         0.03,
         0.97,
-        "比较条件与接收要求\n\n三类星座均采用 Gray 映射，Es=1。\n频谱效率采用 RC 理论带宽 B=(1+α)Rs。\nASK 为单极性幅度星座，包含载波功率。\n高阶 PSK 门限采用最近邻 BER 近似。\n\nASK：幅度判决；幅度动态范围随阶数增加。\nPSK：相位判决；高阶星座对相位误差敏感。\nQAM：I/Q 双支路；同时要求幅度与相位精度。\n\n相同 Rs 时，高阶调制提高信息速率。\n相同 Eb/N0 下，抗噪性能由星座几何决定。\n实际包络起伏还取决于成型滤波。",
+        "Gray 映射，Es = 1，固定 Rs 和 α\n"
+        "RC 带宽 B = (1+α)Rs，频谱效率 Rb/B\n"
+        "ASK 判决幅度，符号能量含载波分量。\n"
+        "PSK 判决相位，高阶门限取最近邻近似。\n"
+        "QAM 联合判决 I/Q，对幅度和相位均敏感。",
         va="top",
         linespacing=1.1,
         fontsize=8,

@@ -8,8 +8,24 @@ from matplotlib.backend_bases import MouseEvent
 from PySide6 import QtCore, QtTest, QtWidgets
 
 from modlab import plots
+from modlab.core import Config, simulate
 from modlab.gui import STYLE
 from modlab.plot_panel import PlotPanel
+
+
+def test_narrow_passband_spectrum_resolves_ook_carrier():
+    cfg = Config(family="ASK", order=2, carrier_hz=10000, symbol_rate=10,
+                 sps=8, payload_bits=256, noiseless=True)
+    result = simulate(cfg)
+    fig = plots.figure()
+    plots.draw_spectrum(fig, result)
+    f, db = fig.axes[1].lines[0].get_data()
+    spacing = f[1] - f[0]
+    assert spacing <= cfg.symbol_rate / 16
+    for center in (-cfg.carrier_hz, cfg.carrier_hz):
+        inside = abs(f - center) < result.metrics["bandwidth_hz"] / 2
+        peak = f[inside][np.argmax(db[inside])]
+        assert abs(peak - center) <= spacing
 
 
 @pytest.fixture(scope="module")
