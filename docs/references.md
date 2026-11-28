@@ -11,3 +11,5 @@
 - Matplotlib：https://matplotlib.org/stable/，嵌入 Qt、布局和图像导出。
 
 参考许可适用于各自内容，不替代 Python 依赖的自身许可证。保留依赖许可文件。
+
+- Wilson E B. Probable Inference, the Law of Succession, and Statistical Inference. Journal of the American Statistical Association, 1927, 22(158), 209–212. DOI: https://doi.org/10.1080/01621459.1927.10502953 ，误码率 Wilson 区间的统计方法来源。

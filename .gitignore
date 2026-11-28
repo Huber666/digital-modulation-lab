@@ -27,3 +27,9 @@ Thumbs.db
 # 临时渲染与交互检查产物
 _qa_render/
 _scratch/
+
+# 视频成片和录制中间文件保留本地，不加入 Git
+*.mp4
+*.wav
+docs/video/录制素材/
+docs/video/成片/
